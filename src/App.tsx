@@ -19,7 +19,6 @@ import { DockBar } from '@/components/DockBar/DockBar'
 import { ScrollBar } from '@/components/ScrollBar/ScrollBar'
 import { CaseZinda } from '@/components/cases/CaseZinda'
 import { CaseUxart } from '@/components/cases/CaseUxart'
-import { CaseOvork } from '@/components/cases/CaseOvork'
 import { Cv } from '@/components/Cv/Cv'
 import { AnalyticsConsent } from '@/components/AnalyticsConsent/AnalyticsConsent'
 import { cases } from '@/data/cases'
@@ -43,7 +42,6 @@ const CASE_COMPONENTS: Record<string, ComponentType> = {
   'zinda-system': CaseZinda,
   'zinda-mobile': CaseZinda,
   uxart: CaseUxart,
-  ovork: CaseOvork,
 }
 
 const SECTION_ORDER: PortfolioTab[] = ['home', 'explorations', 'work', 'about']
@@ -120,7 +118,7 @@ function App() {
   const CaseView = caseStudy?.disabled ? undefined : CASE_COMPONENTS[caseId]
   const onCase = !!CaseView
   const onCv = hash === '#cv'
-  const activeTab = tabFromHash(hash)
+  const activeTab = caseStudy?.disabled ? 'work' : tabFromHash(hash)
   const nextTab = adjacentSection(SECTION_ORDER, activeTab, 'forward')
   const previousTab = adjacentSection(SECTION_ORDER, activeTab, 'backward')
   const scrollNavigationRef = useRef<ScrollNavigation>('restore')

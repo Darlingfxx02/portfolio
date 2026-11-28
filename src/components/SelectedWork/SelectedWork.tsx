@@ -18,9 +18,6 @@ const CASE_FALLBACK: PoolItem[] = [
     ratio: 0.5625,
     caseId: 'zinda',
   },
-  { id: 'ovork-1', url: '/cases/ovork-1.webp', ratio: 1.55, caseId: 'ovork' },
-  { id: 'ovork-2', url: '/cases/ovork-2.webp', ratio: 1.55, caseId: 'ovork' },
-  { id: 'ovork-3', url: '/cases/ovork-3.webp', ratio: 1.55, caseId: 'ovork' },
 ]
 
 type Tile = PoolItem & { key: string }

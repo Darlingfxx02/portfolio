@@ -166,12 +166,6 @@ const slots: MediaSlot[] = [
     size: 'standard',
   },
   {
-    src: '/media-grid/owork-three-phones.png?v=20260722-2',
-    alt: { ru: 'Три мобильных экрана OWork: смены, профиль и кошелёк', en: 'Three OWork mobile screens: shifts, profile, and wallet' },
-    size: 'widePhones',
-    wide: true,
-  },
-  {
     src: '/media-grid/play-button.png?v=20260722-1',
     alt: { ru: 'Кнопка воспроизведения с персонажами и иконкой Telegram', en: 'Play button with characters and a Telegram icon' },
     size: 'wide620',

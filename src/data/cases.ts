@@ -22,14 +22,8 @@ export const cases: CaseStudy[] = [
     id: 'ovork',
     title: { ru: 'ОВорк. Кошелёк, выплаты и ФНС', en: 'OVork. Wallet, payouts, and tax requirements' },
     year: '2024 — 2025',
-    category: { ru: 'Финтех · Mobile', en: 'Fintech · Mobile' },
-    outcome: {
-      ru: 'Регуляторный финансовый контур в живом продукте: релизы 5–10 дней, денежные обращения 41% → 19%, первый вывод 71% → 89%.',
-      en: 'A regulatory financial layer in a live product: 5–10 day releases, money-related contacts 41% → 19%, first withdrawal 71% → 89%.',
-    },
-    device: 'phone',
-    image: '/cases/case-cover-ovork.avif?v=20260723-1',
-    images: ['/cases/ovork-1.webp', '/cases/ovork-2.webp', '/cases/ovork-3.webp'],
+    category: { ru: 'NDA', en: 'NDA' },
+    disabled: true,
   },
   {
     id: 'uxart',

@@ -349,12 +349,13 @@ type WorkProjectRowProps = {
   project: WorkProject
   title: string
   children: ReactNode
+  compact?: boolean
 }
 
 function WorkProjectRow(props: WorkProjectRowProps) {
   // Case previews are an unfinished local experiment. Production keeps the
   // compact list until the previews are ready to publish.
-  if (import.meta.env.DEV) return <WorkProjectPreview {...props} />
+  if (import.meta.env.DEV && !props.compact) return <WorkProjectPreview {...props} />
 
   return (
     <div className={styles.workProject} data-project-row={props.project.id}
@@ -517,13 +518,14 @@ function WorkList() {
                   <>
                     <span className={styles.workTitleRow}>
                       <span className={styles.workTitle}>{title}</span>
+                      {chipLabel === 'NDA' && <span className={styles.ndaBadge} aria-hidden>NDA</span>}
                     </span>
                     {year && (
                       <span className={styles.workMeta}>{year}</span>
                     )}
-                    <span className={styles.hoverChip} aria-hidden>
-                      {chipLabel}
-                    </span>
+                    {chipLabel !== 'NDA' && (
+                      <span className={styles.hoverChip} aria-hidden>{chipLabel}</span>
+                    )}
                   </>
                 )
 
@@ -558,7 +560,12 @@ function WorkList() {
                 )
 
                 return (
-                  <WorkProjectRow key={project.id} project={project} title={title}>
+                  <WorkProjectRow
+                    key={project.id}
+                    project={project}
+                    title={title}
+                    compact={chipLabel === 'NDA'}
+                  >
                     {link}
                   </WorkProjectRow>
                 )
