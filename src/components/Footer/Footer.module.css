@@ -21,7 +21,8 @@
 }
 
 :global(:root[data-theme='light']) .section {
-  --footer-glow-strength: 0.68;
+  --footer-glow-strength: 0.14;
+  --footer-wordmark-opacity: 0.22;
 }
 
 .frame {
@@ -29,6 +30,7 @@
 }
 
 .wordmark {
+  opacity: var(--footer-wordmark-opacity, 1);
   color: transparent;
   background: linear-gradient(to bottom, rgb(var(--text-rgb) / 24%) 12%, rgb(var(--text-rgb) / 17%) 46%, rgb(var(--text-rgb) / 5.5%) 82%, transparent);
   background-clip: text;
@@ -45,6 +47,7 @@
   .wordmark {
     background: none;
     color: CanvasText;
+    opacity: 1;
     translate: none;
   }
 }

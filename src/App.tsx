@@ -1,10 +1,11 @@
 import {
+  lazy,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type ComponentType,
 } from 'react'
 import { Profile } from '@/components/Profile/Profile'
 import { HomeGradient } from '@/components/HomeGradient/HomeGradient'
@@ -12,17 +13,12 @@ import { UsageHeatmap } from '@/components/UsageHeatmap/UsageHeatmap'
 import { Experience } from '@/components/Experience/Experience'
 import { WorkTools } from '@/components/WorkTools/WorkTools'
 import { PortfolioHeader } from '@/components/PortfolioHeader/PortfolioHeader'
-import {
-  HomeCases,
-  PortfolioTabs,
-  type PortfolioTab,
-} from '@/components/PortfolioTabs/PortfolioTabs'
+import { HomeCases } from '@/components/PortfolioTabs/HomeCases'
+import type { PortfolioTab } from '@/components/PortfolioTabs/PortfolioTabs'
 import { DockBar } from '@/components/DockBar/DockBar'
 import { Footer } from '@/components/Footer/Footer'
 import { ScrollBar } from '@/components/ScrollBar/ScrollBar'
-import { CaseZinda } from '@/components/cases/CaseZinda'
-import { CaseUxart } from '@/components/cases/CaseUxart'
-import { Cv } from '@/components/Cv/Cv'
+import { caseIdFromHash, caseViews, hasCaseView } from '@/components/cases/caseRoutes'
 import { AnalyticsConsent } from '@/components/AnalyticsConsent/AnalyticsConsent'
 import { cases } from '@/data/cases'
 import { initSfx, tabTick } from '@/lib/sound'
@@ -39,10 +35,9 @@ import {
 } from '@/lib/sectionScroll'
 import styles from './App.module.css'
 
-const CASE_COMPONENTS: Partial<Record<string, ComponentType>> = {
-  zinda: CaseZinda,
-  uxart: CaseUxart,
-}
+const PortfolioTabs = lazy(() => import('@/components/PortfolioTabs/PortfolioTabs')
+  .then(({ PortfolioTabs }) => ({ default: PortfolioTabs })))
+const Cv = lazy(() => import('@/components/Cv/Cv').then(({ Cv }) => ({ default: Cv })))
 
 const SECTION_ORDER: PortfolioTab[] = ['home', 'explorations', 'about']
 const WHEEL_SECTION_DISTANCE = 480
@@ -57,7 +52,11 @@ function useHash() {
     typeof window === 'undefined' ? '' : window.location.hash,
   )
   useEffect(() => {
-    const on = () => setHash(window.location.hash)
+    const on = () => {
+      const nextHash = window.location.hash
+      // Keep the current panel mounted until the destination's chunk is ready.
+      startTransition(() => setHash(nextHash))
+    }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
@@ -97,18 +96,10 @@ function savedScrollPosition(hash: string) {
 
 function scrollImmediatelyTo(hash: string, navigation: ScrollNavigation = 'restore') {
   const root = document.documentElement
-  const previousScrollBehavior = root.style.scrollBehavior
   const maxScroll = Math.max(0, root.scrollHeight - window.innerHeight)
   const arrival = navigationArrival(hash, navigation)
   const target = sectionScrollPosition(arrival, maxScroll, arrival === 'saved' ? savedScrollPosition(hash) : 0)
-
-  root.style.scrollBehavior = 'auto'
-  window.scrollTo(0, target)
-
-  // Keep smooth scrolling disabled until the browser has applied the jump.
-  window.requestAnimationFrame(() => {
-    root.style.scrollBehavior = previousScrollBehavior
-  })
+  window.scrollTo({ top: target, behavior: 'instant' })
 }
 
 function App() {
@@ -116,10 +107,9 @@ function App() {
   const glassController = useGlassSettings()
   const mobileControls = useMobileLayout()
   const hash = useHash()
-  const caseRoute = hash.startsWith('#case/') ? hash.slice('#case/'.length) : ''
-  const caseId = caseRoute === 'zinda-system' || caseRoute === 'zinda-mobile' ? 'zinda' : caseRoute
+  const caseId = caseIdFromHash(hash)
   const caseStudy = cases.find((study) => study.id === caseId)
-  const CaseView = caseStudy && !caseStudy.disabled ? CASE_COMPONENTS[caseStudy.id] : undefined
+  const CaseView = caseStudy && !caseStudy.disabled && hasCaseView(caseId) ? caseViews[caseId] : undefined
   const onCase = !!CaseView
   const casePalette = onCase ? caseStudy?.skyPalette : undefined
   const onCv = hash === '#cv'
@@ -131,6 +121,7 @@ function App() {
   const nextTab = adjacentSection(SECTION_ORDER, activeTab, 'forward')
   const previousTab = adjacentSection(SECTION_ORDER, activeTab, 'backward')
   const scrollNavigationRef = useRef<ScrollNavigation>('restore')
+  const committedHashRef = useRef(hash)
   const caseReturnTabRef = useRef<'home' | 'work'>('work')
   const resetSectionTransitionRef = useRef<() => void>(() => {})
 
@@ -138,11 +129,13 @@ function App() {
     const nextHash = `#${tab}`
     const isScrollTransition = navigation === 'forward' || navigation === 'backward'
     if (!isScrollTransition) resetSectionTransitionRef.current()
-    saveScrollPosition(window.location.hash)
+    saveScrollPosition(committedHashRef.current)
     scrollNavigationRef.current = navigation
     if (window.location.hash === nextHash) {
-      scrollImmediatelyTo(nextHash, navigation)
-      scrollNavigationRef.current = 'restore'
+      if (committedHashRef.current === nextHash) {
+        scrollImmediatelyTo(nextHash, navigation)
+        scrollNavigationRef.current = 'restore'
+      }
       return
     }
     if (!isScrollTransition) tabTick()
@@ -150,6 +143,7 @@ function App() {
   }, [])
 
   const selectTab = useCallback((tab: PortfolioTab) => showTab(tab, 'menu'), [showTab])
+  const showContact = useCallback(() => showTab('about'), [showTab])
   const closeCase = () => showTab(caseReturnTabRef.current)
 
   const navigateSection = useCallback(
@@ -187,31 +181,36 @@ function App() {
   // Cases and menu selections start at the top. Section gestures enter through
   // the matching edge; other section returns can restore their saved position.
   useLayoutEffect(() => {
+    committedHashRef.current = hash
     if (!onCase && !onCv) caseReturnTabRef.current = onHome ? 'home' : 'work'
     scrollImmediatelyTo(hash, scrollNavigationRef.current)
     scrollNavigationRef.current = 'restore'
   }, [hash, onCase, onCv, onHome])
 
   useLayoutEffect(() => {
+    if (onCase) return
+
     let latestPosition = window.scrollY
-    let saveFrame: number | null = null
+    let saveTimer: number | undefined
 
     const persist = () => {
-      saveFrame = null
+      window.clearTimeout(saveTimer)
+      saveTimer = undefined
       saveScrollPosition(hash, latestPosition)
     }
     const onScroll = () => {
       latestPosition = window.scrollY
-      if (saveFrame === null) saveFrame = window.requestAnimationFrame(persist)
+      saveTimer ??= window.setTimeout(persist, 200)
     }
 
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('pagehide', persist)
     return () => {
       window.removeEventListener('scroll', onScroll)
-      if (saveFrame !== null) window.cancelAnimationFrame(saveFrame)
-      saveScrollPosition(hash, latestPosition)
+      window.removeEventListener('pagehide', persist)
+      persist()
     }
-  }, [hash])
+  }, [hash, onCase])
 
   useEffect(() => {
     trackEvent('route_view', {
@@ -278,7 +277,7 @@ function App() {
             showControls={mobileControls}
             showBack={onCase}
             onBack={onCase ? closeCase : undefined}
-            onContact={() => showTab('about')}
+            onContact={showContact}
           />
           {!onCase && <ScrollBar />}
         </>

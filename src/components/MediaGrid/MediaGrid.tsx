@@ -221,7 +221,7 @@ export function MediaGrid() {
                 {slot.video ? (
                   <WorkVideo source={slot.video} paused={activeIndex !== null && !expanded} />
                 ) : (
-                  <img src={slot.src} alt={t(slot.alt, lang)} draggable={false} />
+                  <img src={slot.src} alt={t(slot.alt, lang)} loading="lazy" decoding="async" draggable={false} />
                 )}
               </div>
             </dialog>

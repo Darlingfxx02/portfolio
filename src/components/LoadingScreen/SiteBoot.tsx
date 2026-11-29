@@ -1,35 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { explorationMedia } from '@/data/explorationMedia'
 import { useCompanyConfigReady } from '@/lib/personalization'
 import { LoadingScreen } from './LoadingScreen'
 
 const MINIMUM_DISPLAY_MS = 350
 const MAXIMUM_WAIT_MS = 2500
 const EXIT_DURATION_MS = 400
-const EXPLORATION_PRELOAD_CONCURRENCY = 3
-
-function preloadExplorationImages() {
-  const slots = explorationMedia.values()
-
-  const loadNext = () => {
-    // The mounted gallery handles its own requests after navigation.
-    if (window.location.hash === '#explorations') return
-    const slot = slots.next()
-    if (slot.done) return
-
-    const image = new Image()
-    image.fetchPriority = 'low'
-    image.onload = image.onerror = loadNext
-    image.src = slot.value.video?.poster ?? slot.value.src
-  }
-
-  for (let index = 0; index < EXPLORATION_PRELOAD_CONCURRENCY; index++) {
-    loadNext()
-  }
-}
 
 function firstScreenImages() {
-  return Array.from(document.querySelectorAll<HTMLImageElement>('#root img'))
+  return Array.from(document.querySelectorAll<HTMLImageElement>('#root img:not([inert] *)'))
     .filter((image) => {
       const rect = image.getBoundingClientRect()
       return rect.width > 0 && rect.height > 0 &&
@@ -74,7 +52,6 @@ export function SiteBoot({ children }: { children: ReactNode }) {
     })
     const frame = window.requestAnimationFrame(() => {
       const images = firstScreenImages()
-      preloadExplorationImages()
       if (!images.length) {
         setMediaProgress(1)
         return
@@ -115,10 +92,10 @@ export function SiteBoot({ children }: { children: ReactNode }) {
   }, [canExit])
 
   useEffect(() => {
-    if (visible) return
+    if (!canExit) return
     document.documentElement.classList.remove('is-loading')
     document.getElementById('root')?.removeAttribute('aria-busy')
-  }, [visible])
+  }, [canExit])
 
   const progress = canExit ? 100 : Math.min(
     94, 10 + (fontsReady ? 20 : 0) + Math.round(54 * mediaProgress) + (configReady ? 10 : 0),

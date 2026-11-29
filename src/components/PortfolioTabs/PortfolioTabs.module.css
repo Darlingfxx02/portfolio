@@ -20,22 +20,13 @@
   animation-delay: calc(35ms + var(--reveal-index, 0) * 45ms);
 }
 
-.workGroup,
-.homeCases {
+.workGroup {
   display: flex;
   flex-direction: column;
   max-width: 640px;
-}
-
-.workGroup {
   width: calc(100% - 2 * var(--pad));
   margin: 0 auto;
   padding-bottom: var(--footer-lead-in);
-}
-
-.homeCases {
-  gap: var(--home-section-content-gap);
-  width: 100%;
 }
 
 .jobList {

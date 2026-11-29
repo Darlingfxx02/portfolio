@@ -2,12 +2,15 @@ import { createElement, lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { getInitialLanguage, LanguageProvider } from '@/lib/i18n'
 import { ThemeProvider } from '@/lib/theme'
+import { preloadCaseRoute } from '@/components/cases/caseRoutes'
 import './index.css'
 import './tailwind.css'
 
 const mockupEditorModule = lazy(() => import('./tools/mockup/MockupEditor.tsx'))
 const zindaPrototypeModule = lazy(() => import('./tools/zinda/ZindaPrototype.tsx'))
 const portfolioModule = lazy(async () => {
+  // A direct case link can fetch its route while the portfolio shell loads.
+  void preloadCaseRoute(window.location.hash)?.catch(() => {})
   const [{ default: App }, { PersonalizationProvider }, { SiteBoot }] =
     await Promise.all([
       import('./App.tsx'),

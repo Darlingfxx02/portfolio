@@ -119,6 +119,8 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
       for (const item of media) {
         const rect = reads.rect(item.source)
         if (!intersects(rect, band) || !rect.width || !rect.height) continue
+        const computed = reads.style(item.source)
+        if (computed.visibility === 'hidden') continue
         const video = item.source instanceof HTMLVideoElement ? item.source : null
         const playingFrame = !!video && video.readyState >= 2
         const image = video && !playingFrame ? item.poster : item.source
@@ -128,7 +130,6 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
         const width = Math.max(1, Math.round(rect.width * pixelRatio))
         const height = Math.max(1, Math.round(rect.height * pixelRatio))
         const resized = item.canvas.width !== width || item.canvas.height !== height
-        const computed = reads.style(item.source)
         const display = computed.display, cssWidth = computed.width, cssHeight = computed.height
         writes.push(() => {
           if (item.canvas.style.display !== display) item.canvas.style.display = display

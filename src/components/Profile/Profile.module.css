@@ -12,6 +12,10 @@
   line-height: 1.6;
 }
 
+:global(:root[data-theme='light']) .section {
+  --text-mid: #707076;
+}
+
 .header {
   display: flex;
   flex-direction: column;
@@ -152,7 +156,7 @@
 .contacts a {
   color: var(--text-strong);
   text-decoration: underline;
-  text-decoration-color: var(--text-dim);
+  text-decoration-color: var(--line-strong, var(--text-dim));
   text-underline-offset: 0.24em;
 }
 

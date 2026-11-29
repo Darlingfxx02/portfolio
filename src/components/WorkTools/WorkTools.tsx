@@ -14,8 +14,8 @@ const tools: { name: string; icon: ReactNode; lightIcon?: string; description: L
   },
   {
     name: 'Codex',
-    icon: '/stickers/codex-icon.webp',
-    lightIcon: '/stickers/codex-icon-dark.png',
+    icon: '/stickers/codex-icon-small.webp',
+    lightIcon: '/stickers/codex-icon-dark-small.webp',
     description: { ru: 'Код и ревью', en: 'Coding and review' },
   },
   {

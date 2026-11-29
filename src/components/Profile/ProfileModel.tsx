@@ -36,6 +36,7 @@ export function ProfileModel({ model }: { model: keyof typeof models }) {
     if (!container || !canvas) return
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const touchInput = window.matchMedia('(pointer: coarse)')
     const controller = new AbortController()
     const { restingPitch, restingYaw } = asset
     let renderer: Awaited<ReturnType<typeof createProfileModelRenderer>> | undefined
@@ -46,24 +47,32 @@ export function ProfileModel({ model }: { model: keyof typeof models }) {
     let frame = 0
     let wake = 0
     let inView = false
+    let initializationStarted = false
     let contextLost = false
     let faceStartedAt: number | undefined
+    let lastDrawAt = -Infinity
 
     const canAnimateFace = () => renderer?.hasFaceAnimation && inView && !contextLost && !motion.matches && !document.hidden
     const draw = (time: number) => {
       frame = 0
       const settled = Math.abs(targetPitch - pitch) + Math.abs(targetYaw - yaw) < 0.001
+      const animateFace = canAnimateFace()
+      if (settled && animateFace && touchInput.matches && time - lastDrawAt < 1000 / 30 - 1) {
+        scheduleDraw()
+        return
+      }
       const weight = settled || motion.matches ? 1 : 0.16
       pitch += (targetPitch - pitch) * weight
       yaw += (targetYaw - yaw) * weight
-      const face = canAnimateFace() ? pepeExpressionAt(time - (faceStartedAt ??= time)) : undefined
+      const face = animateFace ? pepeExpressionAt(time - (faceStartedAt ??= time)) : undefined
       renderer?.draw(pitch, yaw, face)
+      lastDrawAt = time
       if (weight < 1 || face?.wait === 0) scheduleDraw()
       else if (face) wake = window.setTimeout(scheduleDraw, face.wait)
     }
     const scheduleDraw = () => {
       window.clearTimeout(wake)
-      if (renderer && !frame && !contextLost && !document.hidden) frame = requestAnimationFrame(draw)
+      if (renderer && inView && !frame && !contextLost && !document.hidden) frame = requestAnimationFrame(draw)
     }
     const cancelDraw = () => {
       window.clearTimeout(wake)
@@ -72,7 +81,8 @@ export function ProfileModel({ model }: { model: keyof typeof models }) {
     }
     const updatePlayback = () => {
       if (!canAnimateFace()) faceStartedAt = undefined
-      scheduleDraw()
+      if (inView && !document.hidden) scheduleDraw()
+      else cancelDraw()
     }
     const resize = () => {
       if (!renderer || !container.clientWidth || !container.clientHeight) return
@@ -108,35 +118,41 @@ export function ProfileModel({ model }: { model: keyof typeof models }) {
       if (renderer) setRenderedUrl(asset.url)
     }
 
+    const initialize = async () => {
+      try {
+        const { createProfileModelRenderer } = await import('./profileModelRenderer')
+        controller.signal.throwIfAborted()
+        const result = await createProfileModelRenderer(canvas, controller.signal, asset)
+        if (controller.signal.aborted) {
+          result.dispose()
+          return
+        }
+        renderer = result
+        resize()
+        renderer.draw(pitch, yaw)
+        setRenderedUrl(asset.url)
+      } catch {
+        // Keep the still image visible if the mesh or WebGL is unavailable.
+      }
+    }
+
     const observer = new ResizeObserver(resize)
     const intersection = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting
+      if (inView && !initializationStarted) {
+        initializationStarted = true
+        void initialize()
+      }
       updatePlayback()
     })
     observer.observe(container)
+    intersection.observe(container)
     container.addEventListener('pointermove', move)
     container.addEventListener('pointerleave', reset)
     motion.addEventListener('change', motionChange)
     document.addEventListener('visibilitychange', updatePlayback)
     canvas.addEventListener('webglcontextlost', loseContext)
     canvas.addEventListener('webglcontextrestored', restoreContext)
-
-    void import('./profileModelRenderer')
-      .then(({ createProfileModelRenderer }) => createProfileModelRenderer(canvas, controller.signal, asset))
-      .then((result) => {
-        if (controller.signal.aborted) {
-          result.dispose()
-          return
-        }
-        renderer = result
-        if (renderer.hasFaceAnimation) intersection.observe(container)
-        resize()
-        renderer.draw(pitch, yaw)
-        setRenderedUrl(asset.url)
-      })
-      .catch(() => {
-        // Keep the still image visible if the mesh or WebGL is unavailable.
-      })
 
     return () => {
       controller.abort()
@@ -161,7 +177,7 @@ export function ProfileModel({ model }: { model: keyof typeof models }) {
       data-rendered={renderedUrl === asset.url ? '' : undefined}
       aria-hidden
     >
-      <img src={asset.poster} alt="" width={asset.posterSize} height={asset.posterSize} draggable={false} />
+      <img src={asset.poster} alt="" width={asset.posterSize} height={asset.posterSize} fetchPriority="high" draggable={false} />
       <canvas ref={canvasRef} />
     </div>
   )

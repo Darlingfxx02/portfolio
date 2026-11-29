@@ -1,0 +1,7 @@
+.homeCases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--home-section-content-gap);
+  width: 100%;
+  max-width: 640px;
+}

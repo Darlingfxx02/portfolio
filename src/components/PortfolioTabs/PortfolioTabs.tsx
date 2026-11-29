@@ -1,14 +1,11 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
-import { cases } from '@/data/cases'
-import wmtLogo from '@/assets/company/wmt.svg'
-import { designEngineerRole, experience, formatExperiencePeriod } from '@/data/experience'
+import { formatExperiencePeriod } from '@/data/experience'
 import { useLang, t } from '@/lib/i18n'
 import { trackEvent } from '@/lib/analytics'
 import { profile } from '@/data/profile'
 import { cvDownloads } from '@/data/cvDownloads'
 import { MediaGrid } from '@/components/MediaGrid/MediaGrid'
-import { CaseShowcase } from '@/components/CaseShowcase/CaseShowcase'
-import sectionHeading from '@/components/Experience/SectionHeading.module.css'
+import { experienceById, getProjectCase, workExperienceGroups, type WorkProject } from './workProjects'
 import styles from './PortfolioTabs.module.css'
 
 export type PortfolioTab = 'home' | 'work' | 'explorations' | 'about'
@@ -133,114 +130,6 @@ function hideHoverChip(event: PointerEvent<HTMLElement>) {
 function hideRailIndicator(event: PointerEvent<HTMLDivElement>) {
   delete event.currentTarget.dataset.railActive
 }
-
-type WorkProject = {
-  id: string
-  title?: { ru: string; en: string }
-  year?: string
-  caseId?: string
-  experienceId?: string
-  status?: 'NDA' | 'Soon'
-  previewImages?: [string, string, string]
-}
-
-const workExperienceGroups: Array<{
-  id: string
-  experienceId?: string
-  company?: { ru: string; en: string }
-  period?: string
-  logo: string
-  role?: { ru: string; en: string }
-  projects: WorkProject[]
-}> = [
-  {
-    id: 'notype',
-    company: { ru: 'Свой продукт', en: 'My product' },
-    logo: '/notype/icon.png',
-    role: { ru: 'Дизайн и разработка', en: 'Design and development' },
-    period: '2026',
-    projects: [
-      {
-        id: 'notype',
-        title: { ru: 'No Type. Голосовой ввод', en: 'No Type. Voice typing' },
-        year: '2026',
-        status: 'Soon',
-      },
-    ],
-  },
-  {
-    id: 'wmt',
-    experienceId: 'wmt',
-    logo: wmtLogo,
-    role: designEngineerRole,
-    projects: [
-      {
-        id: 'relevanter',
-        title: {
-          ru: 'Relevanter. AI-рекрутинг',
-          en: 'Relevanter. AI recruiting',
-        },
-        year: '2025 — 2026',
-        status: 'NDA',
-      },
-      {
-        id: 'neurokey',
-        title: {
-          ru: 'НейроКлюч. Корпоративный доступ к AI-моделям',
-          en: 'NeuroKey. Enterprise access to AI models',
-        },
-        year: '2025 — 2026',
-        status: 'NDA',
-      },
-    ],
-  },
-  {
-    id: 'uxart',
-    experienceId: 'uxart',
-    logo: '/company-favicons/uxart-current.svg?v=20260726-3',
-    projects: [
-      {
-        id: 'ovork',
-        caseId: 'ovork',
-        experienceId: 'ovork',
-        title: {
-          ru: 'ОВорк. Кошелёк, выплаты и ФНС',
-          en: 'OVork. Wallet, payouts, and tax requirements',
-        },
-      },
-      {
-        id: 'uxart-ai',
-        caseId: 'uxart',
-        title: {
-          ru: 'UXART. AI-прототипы как стандарт студии',
-          en: 'UXART. AI prototypes as a studio standard',
-        },
-        year: '2025',
-      },
-      {
-        id: 'combogpt',
-        experienceId: 'combogpt',
-        title: {
-          ru: 'ComboGPT. AI-агрегатор 0→1',
-          en: 'ComboGPT. AI aggregator 0→1',
-        },
-        status: 'Soon',
-      },
-      {
-        id: 'zinda',
-        caseId: 'zinda',
-        experienceId: 'zinda',
-        year: '2023 — 2024',
-        title: {
-          ru: 'Zinda. Новый B2B-банк для бизнеса',
-          en: 'Zinda. A new B2B bank for business',
-        },
-      },
-    ],
-  },
-]
-
-const experienceById = new Map(experience.map((item) => [item.id, item]))
 
 function workPeriod(
   experienceId: string,
@@ -433,37 +322,6 @@ function WorkProjectPreview({ project, title, children }: WorkProjectRowProps) {
         </div>
       </div>
     </div>
-  )
-}
-
-function getProjectCase(project: WorkProject) {
-  return project.caseId ? cases.find((study) => study.id === project.caseId) : undefined
-}
-
-const homeShowcase = workExperienceGroups
-  .flatMap((job) => job.projects.flatMap((project) => {
-    const study = getProjectCase(project)
-    if (!study?.image) return []
-    const experienceItem = project.experienceId ? experienceById.get(project.experienceId) : undefined
-    return [{
-      id: study.id,
-      name: study.name,
-      summary: study.summary ?? study.title,
-      logo: experienceItem?.logo ?? job.logo,
-      image: study.image,
-      disabled: study.disabled,
-    }]
-  }))
-export function HomeCases() {
-  const { lang } = useLang()
-
-  return (
-    <section className={styles.homeCases} aria-labelledby="home-cases-heading">
-      <h2 className={sectionHeading.heading} id="home-cases-heading">
-        {lang === 'ru' ? 'Кейсы' : 'Cases'}
-      </h2>
-      {homeShowcase.length > 0 && <CaseShowcase items={homeShowcase} />}
-    </section>
   )
 }
 

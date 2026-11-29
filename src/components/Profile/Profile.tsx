@@ -33,7 +33,7 @@ export function Profile() {
           {t(profile.bio.token, lang)}{' '}
           <span className={styles.aiIcons}>
             <img className={styles.codexIcon}
-              src={theme === 'light' ? '/stickers/codex-icon-dark.png' : '/stickers/codex-icon.webp'}
+              src={theme === 'light' ? '/stickers/codex-icon-dark-small.webp' : '/stickers/codex-icon-small.webp'}
               alt="Codex" />
             <img src="/stickers/claude-icon.webp" alt="Claude" />
           </span>

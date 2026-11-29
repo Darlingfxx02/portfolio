@@ -5,7 +5,7 @@ import { CaseStudy, CaseStudyCaption, CaseStudyEvidence, CaseStudyImage } from '
 import styles from './CaseStudy.module.css'
 
 const media = {
-  hero: { src: '/zinda/figma-case/hero.png', width: 1040, height: 636 },
+  hero: { src: '/zinda/figma-case/hero.webp', width: 1040, height: 636 },
   research: { src: '/zinda/figma-case/competitor-map.png', width: 1366, height: 757 },
   accounts: { src: '/zinda/product-case/hero.avif', width: 1960, height: 1212 },
   transfer: { src: '/zinda/figma-case/flow-map.png', width: 1280, height: 728 },

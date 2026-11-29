@@ -124,6 +124,14 @@
   color: var(--text);
 }
 
+:global(:root[data-theme='light']) .outline {
+  --outline-dash-color: var(--entry-rule-color);
+}
+
+:global(:root[data-theme='light']) .outline button {
+  font-weight: var(--wt-medium);
+}
+
 @media (hover: hover) and (min-width: 801px) and (min-height: 421px) {
   .outline {
     --outline-dash-width: 24px;
@@ -143,6 +151,10 @@
     transition: color 180ms ease;
   }
 
+  :global(:root[data-theme='light']) .outline button:hover:not([aria-current='location']) {
+    color: #76767e;
+  }
+
   .outlineLabel {
     position: relative;
     display: block;
@@ -154,7 +166,7 @@
   .outlineLabel::before {
     position: absolute;
     inset: 0;
-    background-color: var(--text-mid);
+    background-color: var(--outline-dash-color, var(--text-mid));
     content: '';
     transition: opacity 220ms ease;
   }
@@ -265,6 +277,14 @@
 
 .evidenceCaption span:first-child {
   color: var(--text);
+}
+
+:global(:root[data-theme='light']) :is(.copy h1, .chapterTitle, .statement p:first-child, .evidenceCaption span:first-child) {
+  font-weight: var(--wt-medium);
+}
+
+:global(:root[data-theme='light']) .chapterTitle {
+  color: var(--text-strong);
 }
 
 .evidencePair {
