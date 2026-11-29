@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -22,6 +23,7 @@ func withStaticRoot(t *testing.T) string {
 
 func TestStaticSecurityHeadersAndMethods(t *testing.T) {
 	withStaticRoot(t)
+	t.Setenv("CONTENT_SECURITY_POLICY", "")
 	handler := securityHeaders(getOrHeadOnly(http.HandlerFunc(staticFile)))
 
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -42,6 +44,10 @@ func TestStaticSecurityHeadersAndMethods(t *testing.T) {
 		if response.Header().Get(header) == "" {
 			t.Errorf("missing %s", header)
 		}
+	}
+	policy := response.Header().Get("Content-Security-Policy")
+	if !strings.Contains(policy, "'wasm-unsafe-eval'") || strings.Contains(policy, "'unsafe-eval'") {
+		t.Fatalf("expected the default policy to allow the WebAssembly decoder without JavaScript eval: %q", policy)
 	}
 
 	request = httptest.NewRequest(http.MethodPost, "/", nil)
