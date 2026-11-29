@@ -5,6 +5,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  LoadingManager,
   Material,
   Mesh,
   MeshBasicMaterial,
@@ -89,7 +90,10 @@ export async function createProfileModelRenderer(
   const response = await fetch(url, { signal })
   if (!response.ok) throw new Error(`Could not load profile model: ${url}`)
   const data = await response.arrayBuffer()
-  const { scene: model } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '')
+  const loading = new LoadingManager()
+  let assetFailed = false
+  loading.onError = () => { assetFailed = true }
+  const { scene: model } = await new GLTFLoader(loading).setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '')
   const waistUp = framing === 'waist-up'
   let face: { weights: number[]; targets: Record<string, number> } | undefined
   model.traverse((object) => {
@@ -104,6 +108,8 @@ export async function createProfileModelRenderer(
 
   try {
     signal.throwIfAborted()
+    // GLTFLoader can resolve with a mesh even when its textures fail.
+    if (assetFailed) throw new Error(`Could not load profile model textures: ${url}`)
     renderer = new WebGLRenderer({
       canvas,
       alpha: true,

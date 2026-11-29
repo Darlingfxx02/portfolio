@@ -49,6 +49,9 @@ func TestStaticSecurityHeadersAndMethods(t *testing.T) {
 	if !strings.Contains(policy, "'wasm-unsafe-eval'") || strings.Contains(policy, "'unsafe-eval'") {
 		t.Fatalf("expected the default policy to allow the WebAssembly decoder without JavaScript eval: %q", policy)
 	}
+	if !strings.Contains(policy, "connect-src 'self' blob: ") {
+		t.Fatalf("expected the default policy to allow fetching the model's embedded textures: %q", policy)
+	}
 
 	request = httptest.NewRequest(http.MethodPost, "/", nil)
 	response = httptest.NewRecorder()
