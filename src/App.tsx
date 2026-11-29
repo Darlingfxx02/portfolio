@@ -7,15 +7,18 @@ import {
   type ComponentType,
 } from 'react'
 import { Profile } from '@/components/Profile/Profile'
+import { HomeGradient } from '@/components/HomeGradient/HomeGradient'
 import { UsageHeatmap } from '@/components/UsageHeatmap/UsageHeatmap'
-import { NoTypePromo } from '@/components/NoTypePromo/NoTypePromo'
 import { Experience } from '@/components/Experience/Experience'
+import { WorkTools } from '@/components/WorkTools/WorkTools'
 import { PortfolioHeader } from '@/components/PortfolioHeader/PortfolioHeader'
 import {
+  HomeCases,
   PortfolioTabs,
   type PortfolioTab,
 } from '@/components/PortfolioTabs/PortfolioTabs'
 import { DockBar } from '@/components/DockBar/DockBar'
+import { Footer } from '@/components/Footer/Footer'
 import { ScrollBar } from '@/components/ScrollBar/ScrollBar'
 import { CaseZinda } from '@/components/cases/CaseZinda'
 import { CaseUxart } from '@/components/cases/CaseUxart'
@@ -24,7 +27,6 @@ import { AnalyticsConsent } from '@/components/AnalyticsConsent/AnalyticsConsent
 import { cases } from '@/data/cases'
 import { initSfx, tabTick } from '@/lib/sound'
 import { initAnalytics, trackEvent } from '@/lib/analytics'
-import type { SelectionPreview } from '@/lib/glass/liquidSelection'
 import { useGlassSettings } from '@/lib/glass/useGlassSettings'
 import { useMobileLayout } from '@/lib/useMobileLayout'
 import {
@@ -37,15 +39,16 @@ import {
 } from '@/lib/sectionScroll'
 import styles from './App.module.css'
 
-const CASE_COMPONENTS: Record<string, ComponentType> = {
+const CASE_COMPONENTS: Partial<Record<string, ComponentType>> = {
   zinda: CaseZinda,
-  'zinda-system': CaseZinda,
-  'zinda-mobile': CaseZinda,
   uxart: CaseUxart,
 }
 
-const SECTION_ORDER: PortfolioTab[] = ['home', 'explorations', 'work', 'about']
-const TOUCH_SECTION_DISTANCE = 320
+const SECTION_ORDER: PortfolioTab[] = ['home', 'explorations', 'about']
+const WHEEL_SECTION_DISTANCE = 480
+const WHEEL_SECTION_DURATION_MS = 800
+const WHEEL_IDLE_MS = 650
+const TOUCH_SECTION_DISTANCE = 400
 
 const SCROLL_STORAGE_PREFIX = 'darling-live:scroll:'
 
@@ -113,20 +116,28 @@ function App() {
   const glassController = useGlassSettings()
   const mobileControls = useMobileLayout()
   const hash = useHash()
-  const caseId = hash.startsWith('#case/') ? hash.slice('#case/'.length) : ''
+  const caseRoute = hash.startsWith('#case/') ? hash.slice('#case/'.length) : ''
+  const caseId = caseRoute === 'zinda-system' || caseRoute === 'zinda-mobile' ? 'zinda' : caseRoute
   const caseStudy = cases.find((study) => study.id === caseId)
-  const CaseView = caseStudy?.disabled ? undefined : CASE_COMPONENTS[caseId]
+  const CaseView = caseStudy && !caseStudy.disabled ? CASE_COMPONENTS[caseStudy.id] : undefined
   const onCase = !!CaseView
+  const casePalette = onCase ? caseStudy?.skyPalette : undefined
   const onCv = hash === '#cv'
-  const activeTab = caseStudy?.disabled ? 'work' : tabFromHash(hash)
+  const activeTab = tabFromHash(hash)
+  const onHome = !onCase && !onCv && activeTab === 'home'
+  const hasSky = !onCase && activeTab !== 'work'
+  const [visitedHome, setVisitedHome] = useState(onHome)
+  if (onHome && !visitedHome) setVisitedHome(true)
   const nextTab = adjacentSection(SECTION_ORDER, activeTab, 'forward')
   const previousTab = adjacentSection(SECTION_ORDER, activeTab, 'backward')
   const scrollNavigationRef = useRef<ScrollNavigation>('restore')
+  const caseReturnTabRef = useRef<'home' | 'work'>('work')
   const resetSectionTransitionRef = useRef<() => void>(() => {})
 
   const showTab = useCallback((tab: PortfolioTab, navigation: ScrollNavigation = 'restore') => {
     const nextHash = `#${tab}`
-    if (navigation === 'menu' || navigation === 'restore') resetSectionTransitionRef.current()
+    const isScrollTransition = navigation === 'forward' || navigation === 'backward'
+    if (!isScrollTransition) resetSectionTransitionRef.current()
     saveScrollPosition(window.location.hash)
     scrollNavigationRef.current = navigation
     if (window.location.hash === nextHash) {
@@ -134,11 +145,12 @@ function App() {
       scrollNavigationRef.current = 'restore'
       return
     }
-    tabTick()
+    if (!isScrollTransition) tabTick()
     window.location.hash = nextHash
   }, [])
 
   const selectTab = useCallback((tab: PortfolioTab) => showTab(tab, 'menu'), [showTab])
+  const closeCase = () => showTab(caseReturnTabRef.current)
 
   const navigateSection = useCallback(
     (direction: SectionScrollDirection) => {
@@ -175,9 +187,10 @@ function App() {
   // Cases and menu selections start at the top. Section gestures enter through
   // the matching edge; other section returns can restore their saved position.
   useLayoutEffect(() => {
+    if (!onCase && !onCv) caseReturnTabRef.current = onHome ? 'home' : 'work'
     scrollImmediatelyTo(hash, scrollNavigationRef.current)
     scrollNavigationRef.current = 'restore'
-  }, [hash])
+  }, [hash, onCase, onCv, onHome])
 
   useLayoutEffect(() => {
     let latestPosition = window.scrollY
@@ -212,54 +225,62 @@ function App() {
         <Cv />
       ) : (
         <>
+          {(hasSky || casePalette) && <HomeGradient showColor={onHome || Boolean(casePalette)} palette={casePalette} />}
           <PortfolioHeader
             backdropRef={glassSourceRef}
             glassController={glassController}
             showSideControls={!mobileControls}
+            caseName={onCase && !mobileControls ? caseStudy?.name : undefined}
             showBack={onCase}
-            onBack={onCase ? () => showTab('work') : undefined}
-            activeTab={onCase ? 'work' : activeTab}
+            onBack={onCase ? closeCase : undefined}
+            activeTab={onCase || activeTab === 'work' ? null : activeTab}
             pendingTab={onCase ? undefined : pendingTab}
             transitionProgress={onCase ? 0 : sectionTransition.progress}
             transitionDirection={onCase ? undefined : sectionTransition.direction}
-            selectionPreviewRef={sectionTransition.selectionPreviewRef}
             onTabChange={selectTab}
           />
-          <div ref={glassSourceRef}>
+          <div ref={glassSourceRef} className={casePalette ? styles.caseScene : undefined}>
             {onCase ? (
               <CaseView />
             ) : (
-              <div id="top" className={styles.page}>
-                {activeTab === 'home' ? (
+              <div id="top" className={styles.page} data-sky={hasSky ? (onHome ? 'home' : 'section') : undefined}>
+                {visitedHome && (
                   <main
-                    key="home"
                     id="panel-home"
                     className={styles.homeScreen}
                     role="tabpanel"
                     aria-labelledby="tab-home"
+                    hidden={!onHome}
                   >
                     <Profile />
-                    <div className={styles.productActivity}>
-                      <NoTypePromo glass={glassController.settings} />
-                      <UsageHeatmap />
-                    </div>
-                    <Experience />
+                    {onHome && (
+                      <>
+                        <div className={styles.activity}>
+                          <UsageHeatmap />
+                        </div>
+                        <Experience />
+                        <HomeCases />
+                        <WorkTools />
+                      </>
+                    )}
                   </main>
-                ) : (
+                )}
+                {activeTab !== 'home' && (
                   <PortfolioTabs key={activeTab} activeTab={activeTab} />
                 )}
               </div>
             )}
           </div>
+          <Footer palette={casePalette} />
           <DockBar
             backdropRef={glassSourceRef}
             glass={glassController.settings}
             showControls={mobileControls}
             showBack={onCase}
-            onBack={onCase ? () => showTab('work') : undefined}
+            onBack={onCase ? closeCase : undefined}
             onContact={() => showTab('about')}
           />
-          <ScrollBar />
+          {!onCase && <ScrollBar />}
         </>
       )}
       <AnalyticsConsent />
@@ -278,7 +299,6 @@ function useSectionScroll({
 }) {
   const [progress, setProgress] = useState(0)
   const [direction, setDirection] = useState<SectionScrollDirection>()
-  const selectionPreviewRef = useRef<SelectionPreview | null>(null)
   const reset = useCallback(() => {
     setProgress(0)
     setDirection(undefined)
@@ -318,6 +338,7 @@ function useSectionScroll({
       touchStartEdge = null
       gestureDirection = null
       setProgress(0)
+      setDirection(undefined)
     }
 
     const navigate = (nextDirection: SectionScrollDirection) => {
@@ -326,40 +347,28 @@ function useSectionScroll({
       onNavigate(nextDirection)
     }
 
-    const finishGesture = () => {
-      const preview = selectionPreviewRef.current
-      const target = gestureDirection && adjacentSection(SECTION_ORDER, activeTab, gestureDirection)
-      if (gestureDirection && preview?.source === `tab-${activeTab}` &&
-        preview.target === `tab-${target}` && preview.position > 0.5) {
-        navigate(gestureDirection)
-      } else resetGesture()
-    }
-
-    const scheduleGestureFinish = () => {
-      clearIdleTimer()
-      idleTimer = window.setTimeout(finishGesture, 650)
-    }
-
-    const updateWheelProgress = (
-      delta: number,
-      now: number,
-      nextDirection: SectionScrollDirection,
-    ) => {
-      if (gestureDirection !== nextDirection) {
+    const updateWheelProgress = (delta: number, nextDirection: SectionScrollDirection) => {
+      const now = performance.now()
+      if (gestureDirection !== nextDirection || now - lastWheelAt > WHEEL_IDLE_MS) {
         resetGesture()
         gestureDirection = nextDirection
+        gestureStartedAt = now
         setDirection(nextDirection)
       }
-      if (!gestureStartedAt) gestureStartedAt = now
+      lastWheelAt = now
       wheelTravel += Math.min(Math.abs(delta), 44)
 
-      const distanceProgress = Math.min(wheelTravel / 360, 1)
-      const timeProgress = Math.min((now - gestureStartedAt + 80) / 650, 1)
-      const nextProgress = Math.min(distanceProgress, timeProgress)
+      const elapsed = now - gestureStartedAt
+      if (wheelTravel >= WHEEL_SECTION_DISTANCE && elapsed >= WHEEL_SECTION_DURATION_MS) {
+        navigate(nextDirection)
+        return
+      }
 
-      setProgress(nextProgress)
-      scheduleGestureFinish()
-      if (distanceProgress >= 1 && timeProgress >= 1) navigate(nextDirection)
+      const distanceProgress = wheelTravel / WHEEL_SECTION_DISTANCE
+      const timeProgress = (elapsed + 80) / (WHEEL_SECTION_DURATION_MS + 80)
+      setProgress(Math.min(distanceProgress, timeProgress, 1))
+      clearIdleTimer()
+      idleTimer = window.setTimeout(resetGesture, WHEEL_IDLE_MS)
     }
 
     const onWheel = (event: WheelEvent) => {
@@ -379,20 +388,14 @@ function useSectionScroll({
       // section's native scroll position.
       event.preventDefault()
 
-      const now = performance.now()
-      if (lastWheelAt && now - lastWheelAt > 650) resetGesture()
-      lastWheelAt = now
-      updateWheelProgress(event.deltaY, now, nextDirection)
+      updateWheelProgress(event.deltaY, nextDirection)
     }
 
     const onTouchStart = (event: TouchEvent) => {
+      resetGesture()
       const startsAtTop = atTop()
       const startsAtBottom = atBottom()
-      if (!startsAtBottom && !startsAtTop) {
-        touchStartY = null
-        touchStartEdge = null
-        return
-      }
+      if (!startsAtBottom && !startsAtTop) return
       touchStartY = event.touches[0]?.clientY ?? null
       touchStartEdge =
         startsAtTop && startsAtBottom
@@ -424,11 +427,7 @@ function useSectionScroll({
             ? 'backward'
             : null
       if (!nextDirection || !hasNeighbor(nextDirection)) {
-        touchStartY = null
-        touchStartEdge = null
-        gestureDirection = null
-        setProgress(0)
-        setDirection(undefined)
+        resetGesture()
         return
       }
       event.preventDefault()
@@ -437,19 +436,10 @@ function useSectionScroll({
         gestureDirection = nextDirection
         setDirection(nextDirection)
       }
-      const distanceProgress = Math.min(
-        Math.abs(distance) / TOUCH_SECTION_DISTANCE,
-        1,
-      )
+      const threshold = Math.min(TOUCH_SECTION_DISTANCE, window.innerHeight * 0.72)
+      const distanceProgress = Math.min(Math.abs(distance) / threshold, 1)
       setProgress(distanceProgress)
       if (distanceProgress >= 1) navigate(nextDirection)
-    }
-
-    const onTouchEnd = () => {
-      finishGesture()
-    }
-    const onTouchCancel = () => {
-      resetGesture()
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -469,17 +459,14 @@ function useSectionScroll({
 
       event.preventDefault()
 
-      const now = performance.now()
-      if (lastWheelAt && now - lastWheelAt > 650) resetGesture()
-      lastWheelAt = now
-      updateWheelProgress(52, now, nextDirection)
+      updateWheelProgress(52, nextDirection)
     }
 
     window.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('touchstart', onTouchStart, { passive: true })
     window.addEventListener('touchmove', onTouchMove, { passive: false })
-    window.addEventListener('touchend', onTouchEnd, { passive: true })
-    window.addEventListener('touchcancel', onTouchCancel, { passive: true })
+    window.addEventListener('touchend', resetGesture, { passive: true })
+    window.addEventListener('touchcancel', resetGesture, { passive: true })
     window.addEventListener('keydown', onKeyDown)
 
     return () => {
@@ -487,13 +474,13 @@ function useSectionScroll({
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('touchstart', onTouchStart)
       window.removeEventListener('touchmove', onTouchMove)
-      window.removeEventListener('touchend', onTouchEnd)
-      window.removeEventListener('touchcancel', onTouchCancel)
+      window.removeEventListener('touchend', resetGesture)
+      window.removeEventListener('touchcancel', resetGesture)
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [activeTab, disabled, onNavigate])
 
-  return { progress, direction, reset, selectionPreviewRef }
+  return { progress, direction, reset }
 }
 
 export default App

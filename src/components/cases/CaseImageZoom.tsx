@@ -212,7 +212,7 @@ export function CaseImageZoom({
 
     const images = Array.from(
       root.querySelectorAll<HTMLImageElement>(
-        '.case-narrative-hero img, .case-narrative-media img',
+        '.case-narrative-hero img, .case-narrative-media img, img[data-case-zoom="on"]',
       ),
     ).filter((image) => !image.closest('[data-case-zoom="off"]'))
     const previousAttributes = images.map((image) => ({

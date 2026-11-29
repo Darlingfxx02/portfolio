@@ -1,58 +1,50 @@
 .section {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(14px, 2vw, 18px);
-  width: 100%;
-  max-width: 640px;
-  padding-top: 8px;
+  --footer-glow-strength: 1;
+  position: relative;
+  isolation: isolate;
+  width: min(640px, calc(100% - 2 * var(--pad)));
+  margin-inline: auto;
+  container-type: inline-size;
 }
 
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 15px;
+.section::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 116% at 24% 108%, rgb(var(--footer-glow-start, 171 206 54) / calc(0.24 * var(--footer-glow-strength))), transparent 82%),
+    radial-gradient(ellipse 58% 118% at 52% 105%, rgb(var(--footer-glow-middle, 27 156 84) / calc(0.34 * var(--footer-glow-strength))), transparent 86%),
+    radial-gradient(ellipse 52% 124% at 78% 110%, rgb(var(--footer-glow-end, 0 128 181) / calc(0.27 * var(--footer-glow-strength))), transparent 84%);
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000 23%, rgb(0 0 0 / 70%) 54%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+:global(:root[data-theme='light']) .section {
+  --footer-glow-strength: 0.68;
+}
+
+.frame {
+  overflow: clip;
+}
+
+.wordmark {
+  color: transparent;
+  background: linear-gradient(to bottom, rgb(var(--text-rgb) / 24%) 12%, rgb(var(--text-rgb) / 17%) 46%, rgb(var(--text-rgb) / 5.5%) 82%, transparent);
+  background-clip: text;
+  font-size: 21cqi;
   font-weight: var(--wt-medium);
-  letter-spacing: -0.03em;
-  color: var(--text-dim);
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+  text-align: center;
+  white-space: nowrap;
+  translate: 0 0.13em;
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--dot);
-  flex-shrink: 0;
-}
-
-.title {
-  max-width: 22ch;
-  color: var(--text);
-  font-size: clamp(1.25rem, 3vw, 24px);
-  font-weight: var(--wt-medium);
-  line-height: 1.2;
-  letter-spacing: var(--tracking);
-}
-
-.socials {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px clamp(18px, 2.5vw, 28px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.social {
-  color: var(--text-dim);
-  font-size: 15px;
-  font-weight: var(--wt-medium);
-  letter-spacing: -0.02em;
-  transition: color 0.3s var(--ease);
-}
-
-.social:hover {
-  color: var(--text);
+@media (forced-colors: active) {
+  .wordmark {
+    background: none;
+    color: CanvasText;
+    translate: none;
+  }
 }

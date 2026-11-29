@@ -56,6 +56,11 @@ export function ScrollBar() {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', compute)
       ro.disconnect()
+      if (raf.current !== null) {
+        cancelAnimationFrame(raf.current)
+        raf.current = null
+      }
+      if (dragging.current) document.body.style.userSelect = ''
     }
   }, [compute])
 

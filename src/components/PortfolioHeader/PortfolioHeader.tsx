@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import {
   GlassScene,
   GlassSurface,
@@ -15,7 +15,7 @@ import { GlassTuner } from './GlassTuner'
 import { AnimatedTabLabel } from './AnimatedTabLabel'
 import { glassFill, glassSamplingGutter } from '@/lib/glass/glassSettings'
 import type { useGlassSettings } from '@/lib/glass/useGlassSettings'
-import { createLiquidSelection, type SelectionPreview } from '@/lib/glass/liquidSelection'
+import { createLiquidSelection } from '@/lib/glass/liquidSelection'
 import { t, useLang, type Loc } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import styles from './PortfolioHeader.module.css'
@@ -25,33 +25,34 @@ type TransitionDirection = 'forward' | 'backward'
 const tabs: { id: PortfolioTab; label: Loc }[] = [
   { id: 'home', label: { ru: 'Главная', en: 'Home' } },
   { id: 'explorations', label: { ru: 'Работы', en: 'Explorations' } },
-  { id: 'work', label: { ru: 'Кейсы', en: 'Work' } },
   { id: 'about', label: { ru: 'Обо мне', en: 'About' } },
 ]
+
+const selectionGeometry = (element: HTMLElement) => createLiquidSelection(element)
 
 export function PortfolioHeader({
   backdropRef,
   glassController,
   showSideControls,
+  caseName,
   showBack = false,
   onBack,
   activeTab,
   pendingTab,
   transitionProgress = 0,
   transitionDirection,
-  selectionPreviewRef,
   onTabChange,
 }: {
   backdropRef: RefObject<HTMLDivElement | null>
   glassController: ReturnType<typeof useGlassSettings>
   showSideControls: boolean
+  caseName?: string
   showBack?: boolean
   onBack?: () => void
-  activeTab: PortfolioTab
+  activeTab: PortfolioTab | null
   pendingTab?: PortfolioTab
   transitionProgress?: number
   transitionDirection?: TransitionDirection
-  selectionPreviewRef: RefObject<SelectionPreview | null>
   onTabChange: (tab: PortfolioTab) => void
 }) {
   const { lang } = useLang()
@@ -60,10 +61,6 @@ export function PortfolioHeader({
   const sceneRef = useRef<HTMLDivElement>(null)
   const expansionRef = useRef<Animation | null>(null)
   const previousTabRef = useRef(activeTab)
-  const selectionGeometry = useCallback((element: HTMLElement) =>
-    createLiquidSelection(element, (preview) => { selectionPreviewRef.current = preview }),
-  [selectionPreviewRef])
-
   useEffect(() => {
     if (previousTabRef.current === activeTab) return
     previousTabRef.current = activeTab
@@ -100,62 +97,80 @@ export function PortfolioHeader({
       </div>}
       {/* Keep shader geometry in the same fixed coordinate space as the tabs.
           Filtering the scrolling page makes its material lag compositor scroll. */}
-      <GlassScene ref={sceneRef} className={styles.scene} appearance={theme} material="clear">
-        <GlassBackdrop sourceRef={backdropRef} gutter={glassSamplingGutter(glass)} />
-        <GlassTabsRoot
-          value={activeTab}
-          onValueChange={(value) => {
-            if (tabs.some((tab) => tab.id === value)) onTabChange(value as PortfolioTab)
-          }}
-        >
-          <GlassTabsList
-            className={styles.nav}
-            aria-label={lang === 'ru' ? 'Разделы портфолио' : 'Portfolio sections'}
-            data-transition-direction={transitionDirection}
+      {caseName ? (
+        <GlassScene className={`${styles.scene} ${styles.caseTitleScene}`} appearance={theme} material="clear">
+          <GlassBackdrop sourceRef={backdropRef} gutter={glassSamplingGutter(glass)} />
+          <GlassSurface
+            render={<p />}
+            className={styles.caseTitle}
             radius="capsule"
             refraction={22}
             data-glass-optics={JSON.stringify(glass.shell)}
-            style={{ '--glass-fill': glassFill(glass.shell) } as CSSProperties}
-            interactive={false}
-            loopFocus
+            style={{ background: glassFill(glass.shell) }}
           >
-            <div className={styles.tabTrack}>
-              <GlassSurface
-                className={styles.indicator}
-                aria-hidden="true"
-                geometry={selectionGeometry}
-                radius="capsule"
-                refraction={8}
-                motion="reduced"
-                data-liquid-target={pendingTab ? `tab-${pendingTab}` : undefined}
-                data-liquid-progress={transitionProgress}
-                data-glass-optics={JSON.stringify(glass.indicator)}
-                style={{ '--glass-fill': glassFill(glass.indicator) } as CSSProperties}
-              />
-              {tabs.map((tab, index) => {
-                const selected = activeTab === tab.id
-                const pending = !selected && pendingTab === tab.id && transitionProgress > 0
-                return (
-                  <GlassTabsTrigger
-                    key={tab.id}
-                    id={`tab-${tab.id}`}
-                    value={tab.id}
-                    className={styles.tab}
-                    aria-controls={`panel-${tab.id}`}
-                    aria-label={t(tab.label, lang)}
-                    data-pending={pending || undefined}
-                    onClick={() => {
-                      if (selected) onTabChange(tab.id)
-                    }}
-                  >
-                    <AnimatedTabLabel label={tab.label} lang={lang} order={index} />
-                  </GlassTabsTrigger>
-                )
-              })}
-            </div>
-          </GlassTabsList>
-        </GlassTabsRoot>
-      </GlassScene>
+            {caseName}
+          </GlassSurface>
+        </GlassScene>
+      ) : (
+        <GlassScene ref={sceneRef} className={styles.scene} appearance={theme} material="clear">
+          <GlassBackdrop sourceRef={backdropRef} gutter={glassSamplingGutter(glass)} />
+          <GlassTabsRoot
+            value={activeTab}
+            onValueChange={(value) => {
+              if (tabs.some((tab) => tab.id === value)) onTabChange(value as PortfolioTab)
+            }}
+          >
+            <GlassTabsList
+              className={styles.nav}
+              aria-label={lang === 'ru' ? 'Разделы портфолио' : 'Portfolio sections'}
+              data-transition-direction={transitionDirection}
+              radius="capsule"
+              refraction={22}
+              data-glass-optics={JSON.stringify(glass.shell)}
+              style={{ '--glass-fill': glassFill(glass.shell) } as CSSProperties}
+              interactive={false}
+              loopFocus
+            >
+              <div className={styles.tabTrack}>
+                {activeTab !== null && (
+                  <GlassSurface
+                    className={styles.indicator}
+                    aria-hidden="true"
+                    geometry={selectionGeometry}
+                    radius="capsule"
+                    refraction={8}
+                    motion="reduced"
+                    data-liquid-target={pendingTab ? `tab-${pendingTab}` : undefined}
+                    data-liquid-progress={transitionProgress}
+                    data-glass-optics={JSON.stringify(glass.indicator)}
+                    style={{ '--glass-fill': glassFill(glass.indicator) } as CSSProperties}
+                  />
+                )}
+                {tabs.map((tab, index) => {
+                  const selected = activeTab === tab.id
+                  const pending = !selected && pendingTab === tab.id && transitionProgress > 0
+                  return (
+                    <GlassTabsTrigger
+                      key={tab.id}
+                      id={`tab-${tab.id}`}
+                      value={tab.id}
+                      className={styles.tab}
+                      aria-controls={`panel-${tab.id}`}
+                      aria-label={t(tab.label, lang)}
+                      data-pending={pending || undefined}
+                      onClick={() => {
+                        if (selected) onTabChange(tab.id)
+                      }}
+                    >
+                      <AnimatedTabLabel label={tab.label} lang={lang} order={index} />
+                    </GlassTabsTrigger>
+                  )
+                })}
+              </div>
+            </GlassTabsList>
+          </GlassTabsRoot>
+        </GlassScene>
+      )}
       {showSideControls && <div className={styles.theme}>
         <ThemeToggle backdropRef={backdropRef} glass={glass} />
       </div>}

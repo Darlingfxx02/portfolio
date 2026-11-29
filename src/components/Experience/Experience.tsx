@@ -1,32 +1,19 @@
 import { useCompanyConfig } from '@/lib/personalization'
-import wmtLogo from '@/assets/company/wmt.svg'
 import { t, useLang, type Loc } from '@/lib/i18n'
+import { designEngineerRole, experience, formatExperiencePeriod } from '@/data/experience'
+import { EntryDetails } from './EntryDetails'
+import sectionHeading from './SectionHeading.module.css'
 import styles from './Experience.module.css'
 
-type FeaturedExperience = {
-  id: string
-  company: string
-  role: Loc
-  period: Loc
-  logo: string
+const featuredExperience = experience.filter((item) => item.kind === 'employment')
+const featuredDisplay: Record<string, { role?: Loc; duration?: Loc }> = {
+  wmt: {
+    role: designEngineerRole,
+  },
+  uxart: {
+    duration: { ru: '1,5 года', en: '1.5 years' },
+  },
 }
-
-const featuredExperience: FeaturedExperience[] = [
-  {
-    id: 'wmt',
-    company: 'WMT AI',
-    role: { ru: 'Продуктовый дизайнер · AI', en: 'Product designer · AI' },
-    period: { ru: '2025 — наст. время', en: '2025 — present' },
-    logo: wmtLogo,
-  },
-  {
-    id: 'uxart',
-    company: 'UXART',
-    role: { ru: 'UX/UI-дизайнер', en: 'UX/UI designer' },
-    period: { ru: '2023 — 2025 (1,5 года)', en: '2023 — 2025 (1.5 years)' },
-    logo: '/company-favicons/uxart-current.svg',
-  },
-]
 
 export function Experience() {
   const { lang } = useLang()
@@ -35,31 +22,24 @@ export function Experience() {
   const hasHighlights = highlights.length > 0
 
   return (
-    <section className={styles.section}>
-      <p className={styles.label}>
+    <section className={styles.section} aria-labelledby="home-experience-heading">
+      <h2 className={sectionHeading.heading} id="home-experience-heading">
         {lang === 'ru' ? 'Опыт работы' : 'Work experience'}
-      </p>
-      <span className={styles.accent} />
+      </h2>
       <div className={styles.list}>
         {featuredExperience.map((item) => {
           const dimmed = hasHighlights && !highlights.includes(item.id)
+          const display = featuredDisplay[item.id]
+          const period = { ...item.period, duration: display?.duration ?? item.period.duration }
           return (
-            <article
+            <EntryDetails
               key={item.id}
               className={`${styles.row} ${dimmed ? styles.dim : ''}`}
-            >
-              <div className={styles.companyCell}>
-                <img
-                  className={`${styles.logo} ${styles.logoFullBleed}`}
-                  src={item.logo}
-                  alt=""
-                  aria-hidden
-                />
-                <p className={styles.company}>{item.company}</p>
-              </div>
-              <p className={styles.role}>{t(item.role, lang)}</p>
-              <p className={styles.period}>{t(item.period, lang)}</p>
-            </article>
+              icon={item.logo}
+              title={t(item.company, lang)}
+              description={t(display?.role ?? item.category, lang)}
+              period={formatExperiencePeriod(period, lang)}
+            />
           )
         })}
       </div>

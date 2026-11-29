@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   /* ── Color tokens ───────────────────────────── */
   --bg: #000;
@@ -30,6 +38,9 @@
   --ink-dim: rgba(0, 0, 0, 0.4);
 
   --line: rgba(255, 255, 255, 0.08);
+  --entry-rule-color: color-mix(in srgb, var(--text-mid) 40%, transparent);
+  --entry-rule-width: 1.5px;
+  --entry-rule-horizontal: repeating-linear-gradient(to right, var(--entry-rule-color) 0 10px, transparent 10px 15px);
   --hover: rgba(255, 255, 255, 0.1);
   --surface: rgba(20, 20, 20, 0.8);
   --dot: #d10c14;
@@ -75,10 +86,6 @@
 
   /* ── Typography ─────────────────────────────── */
   --font-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* Body copy — SF Pro on Apple, graceful fallback elsewhere. */
-  --font-sf: -apple-system, 'SF Pro Text', system-ui, 'Geist', sans-serif;
-  /* Hero quote — SF Pro Rounded on Apple via the ui-rounded generic. */
-  --font-rounded: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', system-ui, sans-serif;
 
   /* Weights — slightly heavier variable-font settings. */
   --wt-regular: 430;
@@ -102,6 +109,8 @@
   /* ── Layout ─────────────────────────────────── */
   --maxw: 1440px;
   --pad: 12px;
+  --footer-lead-in: clamp(22px, 3vw, 40px);
+  --case-section-gap: clamp(128px, 14vw, 192px);
   --radius: 16px;
   --radius-lg: 32px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -178,6 +187,8 @@
 
 @media (max-width: 720px) {
   :root {
+    --pad: 16px;
+    --mobile-page-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
     --segment-font-size: 14px;
     --segment-padding-inline: clamp(8px, 2.7vw, 16px);
     --entry-subtitle-size: 14px;
@@ -186,7 +197,6 @@
 
 @media (max-width: 360px) {
   :root {
-    --segment-font-size: 12px;
     --segment-padding-inline: 7px;
   }
 }
@@ -281,7 +291,7 @@ h3 {
   --case-mark: color-mix(in srgb, var(--case-accent) 9%, transparent);
   --case-film-text-secondary: var(--c-text-2);
   --case-film-text-muted: var(--c-text-3);
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
 }
 
 :where(.zinda-page, .ovork-page, .uxart-page) > :is(div, main) {
@@ -319,9 +329,9 @@ h3 {
 
 .case-narrative-page {
   min-height: 100dvh;
-  background: var(--c-page);
+  background: var(--case-scene-background, var(--c-page));
   color: var(--c-text);
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
 }
 
 .case-narrative-page:is(
@@ -362,15 +372,6 @@ h3 {
   )
   :is(.case-narrative-hero img, .case-narrative-media img) {
   border-radius: 18px;
-}
-
-.case-narrative-page:is(
-    .zinda-formation-page,
-    .zinda-system-page,
-    .zinda-mobile-page
-  )
-  .case-narrative-section {
-  margin-top: 64px;
 }
 
 .case-narrative-page:is(
@@ -422,6 +423,10 @@ h3 {
   max-width: 832px;
   margin-inline: auto;
   padding: 96px 0 128px;
+}
+
+.uxart-page .case-narrative-main {
+  padding-bottom: var(--footer-lead-in);
 }
 
 .case-narrative-intro {
@@ -707,7 +712,7 @@ h3 {
 
 .case-narrative-section {
   width: min(100%, 608px);
-  margin: 32px auto 0;
+  margin: var(--case-section-gap) auto 0;
 }
 
 .case-narrative-context {
@@ -1750,6 +1755,21 @@ h3 {
     padding: 96px 0;
   }
 
+  .uxart-page .case-narrative-main {
+    width: calc(100% - 40px);
+    padding: 84px 0 var(--footer-lead-in);
+  }
+
+  .uxart-page :is(.case-narrative-hero, .case-narrative-media) {
+    width: 100%;
+    margin-inline: 0;
+    transform: none;
+  }
+
+  .uxart-page .case-narrative-hero {
+    margin-top: 36px;
+  }
+
   .case-narrative-intro {
     width: 100%;
   }
@@ -1838,10 +1858,6 @@ h3 {
 
   .zinda-mobile-page .case-narrative-media--mobile-comparison {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .case-narrative-section {
-    margin-top: 32px;
   }
 
   .case-narrative-context {

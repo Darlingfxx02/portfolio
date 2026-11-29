@@ -1,16 +1,21 @@
-/* GitHub-style contribution cubes for local Claude usage. Intensity = tokens
-   per day, shaded off the brand accent (--dot) so it themes with the site. */
-
 .section {
-  /* Container width == grid width: 53*10 + 52*2 = 634. */
   --cell: 10px;
   --gap: 2px;
+  --cell-step: calc(var(--cell) + var(--gap));
+  --mesh-width: calc(var(--usage-weeks) * var(--cell-step) - var(--gap));
+  --mesh-height: calc(7 * var(--cell-step) - var(--gap));
+  --usage-mesh:
+    radial-gradient(ellipse 23% 105% at 10% 5%, #b1d64d, transparent),
+    radial-gradient(ellipse 24% 110% at 38% 100%, #69cc61, transparent),
+    radial-gradient(ellipse 22% 115% at 63% 4%, #53c56c, transparent),
+    radial-gradient(ellipse 24% 115% at 86% 100%, #1cacc8, transparent),
+    linear-gradient(105deg, #6ab966, #27bf83 32%, #1cb79b 63%, #159ac7);
   position: relative; /* anchor for the absolutely-positioned tooltip */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   width: 100%;
-  max-width: 634px;
+  max-width: var(--mesh-width);
 }
 
 /* Grid overflows 640px → scrolls horizontally on narrow viewports. No
@@ -44,14 +49,12 @@
 
 .leftFade {
   left: 0;
-  background: linear-gradient(to right, var(--bg) 12%, transparent);
   -webkit-mask-image: linear-gradient(to right, #000 35%, transparent);
   mask-image: linear-gradient(to right, #000 35%, transparent);
 }
 
 .rightFade {
   right: 0;
-  background: linear-gradient(to left, var(--bg) 12%, transparent);
   -webkit-mask-image: linear-gradient(to left, #000 35%, transparent);
   mask-image: linear-gradient(to left, #000 35%, transparent);
 }
@@ -59,6 +62,24 @@
 .leftFade[data-show],
 .rightFade[data-show] {
   opacity: 1;
+}
+
+.leftFade[data-show] ~ .scroll,
+.rightFade[data-show] ~ .scroll {
+  mask-image: linear-gradient(
+    to right,
+    var(--usage-left-edge, #000),
+    #000 36px calc(100% - 36px),
+    var(--usage-right-edge, #000)
+  );
+}
+
+.leftFade[data-show] ~ .scroll {
+  --usage-left-edge: transparent;
+}
+
+.rightFade[data-show] ~ .scroll {
+  --usage-right-edge: transparent;
 }
 
 .cols {
@@ -102,10 +123,10 @@
 }
 
 .cell {
+  position: relative;
   width: var(--cell);
   height: var(--cell);
   border-radius: 2px;
-  background: var(--fill);
   outline: 1px solid var(--hairline);
   outline-offset: -1px;
 }
@@ -118,17 +139,46 @@
   background: var(--fill);
   outline: none;
 }
+
+/* Each tile exposes its own coordinates on the same full-size mesh. */
+.cell[data-level]:not([data-level='0'], [data-birthday])::before,
+.cell[data-estimated]:not([data-birthday])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.cell[data-level]:not([data-level='0'], [data-birthday])::before {
+  background-image: var(--usage-mesh);
+  background-size: var(--mesh-width) var(--mesh-height);
+  background-position:
+    calc(-1 * var(--usage-column) * var(--cell-step))
+    calc(-1 * var(--usage-row) * var(--cell-step));
+  background-repeat: no-repeat;
+  opacity: var(--usage-strength);
+}
+
 .cell[data-level='1'] {
-  background: color-mix(in srgb, var(--dot) 30%, transparent);
+  --usage-strength: 0.3;
 }
 .cell[data-level='2'] {
-  background: color-mix(in srgb, var(--dot) 55%, transparent);
+  --usage-strength: 0.55;
 }
 .cell[data-level='3'] {
-  background: color-mix(in srgb, var(--dot) 78%, transparent);
+  --usage-strength: 0.78;
 }
 .cell[data-level='4'] {
-  background: var(--dot);
+  --usage-strength: 1;
+}
+
+.cell[data-estimated]:not([data-birthday])::after {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 2px,
+    rgb(var(--bg-rgb) / 24%) 2px 3px
+  );
 }
 
 /* Birthday cell (6 Mar) — neutral contrast in either theme. */

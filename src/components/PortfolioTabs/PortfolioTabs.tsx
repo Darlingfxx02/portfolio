@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { cases } from '@/data/cases'
 import wmtLogo from '@/assets/company/wmt.svg'
-import { experience } from '@/data/experience'
+import { designEngineerRole, experience, formatExperiencePeriod } from '@/data/experience'
 import { useLang, t } from '@/lib/i18n'
 import { trackEvent } from '@/lib/analytics'
 import { profile } from '@/data/profile'
 import { cvDownloads } from '@/data/cvDownloads'
 import { MediaGrid } from '@/components/MediaGrid/MediaGrid'
+import { CaseShowcase } from '@/components/CaseShowcase/CaseShowcase'
+import sectionHeading from '@/components/Experience/SectionHeading.module.css'
 import styles from './PortfolioTabs.module.css'
 
 export type PortfolioTab = 'home' | 'work' | 'explorations' | 'about'
@@ -170,10 +172,7 @@ const workExperienceGroups: Array<{
     id: 'wmt',
     experienceId: 'wmt',
     logo: wmtLogo,
-    role: {
-      ru: 'Продуктовый дизайнер',
-      en: 'Product designer',
-    },
+    role: designEngineerRole,
     projects: [
       {
         id: 'relevanter',
@@ -181,7 +180,7 @@ const workExperienceGroups: Array<{
           ru: 'Relevanter. AI-рекрутинг',
           en: 'Relevanter. AI recruiting',
         },
-        year: '2025 —',
+        year: '2025 — 2026',
         status: 'NDA',
       },
       {
@@ -190,7 +189,7 @@ const workExperienceGroups: Array<{
           ru: 'НейроКлюч. Корпоративный доступ к AI-моделям',
           en: 'NeuroKey. Enterprise access to AI models',
         },
-        year: '2025 —',
+        year: '2025 — 2026',
         status: 'NDA',
       },
     ],
@@ -243,22 +242,13 @@ const workExperienceGroups: Array<{
 
 const experienceById = new Map(experience.map((item) => [item.id, item]))
 
-function formatExperiencePeriod(
+function workPeriod(
   experienceId: string,
   lang: 'ru' | 'en',
   includeDuration = true,
 ) {
   const item = experienceById.get(experienceId)
-  if (!item) return ''
-
-  const { start, end, ongoing, duration } = item.period
-  const endLabel = ongoing ? (lang === 'ru' ? 'наст. время' : 'present') : end
-  const years = endLabel
-    ? start === endLabel
-      ? start
-      : `${start} — ${endLabel}`
-    : start
-  return includeDuration && duration ? `${years} (${t(duration, lang)})` : years
+  return item ? formatExperiencePeriod(item.period, lang, includeDuration) : ''
 }
 
 export function PortfolioTabs({
@@ -267,6 +257,7 @@ export function PortfolioTabs({
   activeTab: PortfolioContentTab
 }) {
   const { lang } = useLang()
+  const isWorkPage = activeTab === 'work'
 
   return (
     <main
@@ -276,10 +267,10 @@ export function PortfolioTabs({
       <div
         id={`panel-${activeTab}`}
         className={styles.panel}
-        role="tabpanel"
-        aria-labelledby={`tab-${activeTab}`}
+        role={isWorkPage ? undefined : 'tabpanel'}
+        aria-labelledby={isWorkPage ? undefined : `tab-${activeTab}`}
       >
-        {activeTab === 'work' && <WorkList />}
+        {isWorkPage && <WorkList />}
         {activeTab === 'explorations' && <MediaGrid />}
         {activeTab === 'about' && <About />}
       </div>
@@ -445,11 +436,42 @@ function WorkProjectPreview({ project, title, children }: WorkProjectRowProps) {
   )
 }
 
+function getProjectCase(project: WorkProject) {
+  return project.caseId ? cases.find((study) => study.id === project.caseId) : undefined
+}
+
+const homeShowcase = workExperienceGroups
+  .flatMap((job) => job.projects.flatMap((project) => {
+    const study = getProjectCase(project)
+    if (!study?.image) return []
+    const experienceItem = project.experienceId ? experienceById.get(project.experienceId) : undefined
+    return [{
+      id: study.id,
+      name: study.name,
+      summary: study.summary ?? study.title,
+      logo: experienceItem?.logo ?? job.logo,
+      image: study.image,
+      disabled: study.disabled,
+    }]
+  }))
+export function HomeCases() {
+  const { lang } = useLang()
+
+  return (
+    <section className={styles.homeCases} aria-labelledby="home-cases-heading">
+      <h2 className={sectionHeading.heading} id="home-cases-heading">
+        {lang === 'ru' ? 'Кейсы' : 'Cases'}
+      </h2>
+      {homeShowcase.length > 0 && <CaseShowcase items={homeShowcase} />}
+    </section>
+  )
+}
+
 function WorkList() {
   const { lang } = useLang()
 
   return (
-    <div className={styles.workGroup}>
+    <section className={styles.workGroup}>
       <div className={styles.jobList}>
         {workExperienceGroups.map((job, jobIndex) => (
           <section key={job.id} className={styles.job}>
@@ -469,7 +491,7 @@ function WorkList() {
                   {job.company
                     ? t(job.company, lang)
                     : job.experienceId
-                      ? experienceById.get(job.experienceId)?.company ?? job.id
+                      ? experienceById.get(job.experienceId)?.company[lang] ?? job.id
                       : job.id}
                 </p>
               </div>
@@ -481,7 +503,7 @@ function WorkList() {
                   : ''}
               </p>
               <p className={styles.jobPeriod}>
-                {job.period ?? (job.experienceId ? formatExperiencePeriod(job.experienceId, lang) : '')}
+                {job.period ?? (job.experienceId ? workPeriod(job.experienceId, lang) : '')}
               </p>
             </div>
 
@@ -492,9 +514,7 @@ function WorkList() {
               onPointerLeave={hideRailIndicator}
             >
               {job.projects.map((project) => {
-                const study = project.caseId
-                  ? cases.find((candidate) => candidate.id === project.caseId)
-                  : undefined
+                const study = getProjectCase(project)
                 const title = project.title
                   ? t(project.title, lang)
                   : study
@@ -503,7 +523,7 @@ function WorkList() {
                 const year =
                   project.year ??
                   (project.experienceId
-                    ? formatExperiencePeriod(project.experienceId, lang, false)
+                    ? workPeriod(project.experienceId, lang, false)
                     : study?.year)
                 const unavailable = !study || Boolean(study.disabled)
                 const chipLabel =
@@ -574,6 +594,6 @@ function WorkList() {
           </section>
         ))}
       </div>
-    </div>
+    </section>
   )
 }

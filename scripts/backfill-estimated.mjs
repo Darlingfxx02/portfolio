@@ -3,23 +3,21 @@
 // failure, for the contribution-heatmap widget. This is NOT measured usage —
 // it is a transparent, clearly-labelled reconstruction.
 //
-//   node scripts/backfill-estimated.mjs        # write public/usage-estimated.json
+//   node scripts/backfill-estimated.mjs                        # fill the grid's missing days
+//   node scripts/backfill-estimated.mjs 2026-10-04 2026-10-31  # fill a known gap
 //
 // HONESTY CONTRACT — read before touching this file:
 //   • The output goes to public/usage-estimated.json, a SEPARATE file. It is
 //     never written into public/usage.json (the real cumulative store), so the
 //     aggregate script's MAX-merge can never absorb fabricated numbers into the
 //     real record. Real telemetry and reconstruction stay physically apart.
-//   • The widget renders these cells in a distinct grey/hatched style with a
-//     "~N (estimated)" tooltip and a footer disclosure. A viewer can always
-//     tell reconstructed days from measured ones.
+//   • The widget hatches these cells and labels their tooltip as an estimate.
 //   • Values are BOOTSTRAPPED from the surviving real days (sampled + jittered),
 //     so the estimate mirrors the real distribution's shape and range instead of
 //     a flat mid-range wall — but it is still a guess, presented as a guess.
 //
-// Only the pre-firstDay window (the days actually lost) is reconstructed. Every
-// day from the real firstDay onward is left exactly as it survived — gaps and
-// all — because that is the genuine record.
+// A dated run samples the four weeks on either side of the gap. Existing
+// estimates stay stable on later runs, and measured days always take priority.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -54,6 +52,18 @@ const addDays = (base, n) =>
   new Date(base.getFullYear(), base.getMonth(), base.getDate() + n)
 const weekdayMon = (d) => (d.getDay() + 6) % 7 // Mon=0 … Sun=6
 
+function readRange(args, today) {
+  if (!args.length) return null
+  const dates = args.map((arg) => new Date(`${arg}T00:00:00`))
+  if (dates.length !== 2 || dates.some((date, index) =>
+    Number.isNaN(date.getTime()) || key(date) !== args[index],
+  ) ||
+      dates[0] > dates[1] || dates[1] > today) {
+    throw new Error('Expected two past or current dates: YYYY-MM-DD YYYY-MM-DD')
+  }
+  return dates
+}
+
 function main() {
   if (!existsSync(REAL_FILE)) {
     console.error('no public/usage.json to sample from — run `pnpm usage` first')
@@ -61,9 +71,21 @@ function main() {
   }
   const real = JSON.parse(readFileSync(REAL_FILE, 'utf8'))
   const realDays = real?.days && typeof real.days === 'object' ? real.days : {}
-  const realVals = Object.values(realDays)
-    .map((v) => Number(v) || 0)
-    .filter((v) => v > 0)
+  // Keep the same calendar as the widget and retain earlier estimates by date.
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const range = readRange(process.argv.slice(2), today)
+  const existing = existsSync(OUT_FILE) ? JSON.parse(readFileSync(OUT_FILE, 'utf8')) : null
+  const measured = Object.entries(realDays).filter(([, value]) => value > 0)
+  let samples = measured
+  if (range) {
+    const sampleStart = key(addDays(range[0], -28))
+    const sampleEnd = key(addDays(range[1], 28))
+    const nearby = measured.filter(([day]) => day >= sampleStart && day <= sampleEnd)
+    if (nearby.length >= 3) samples = nearby
+  }
+  const realVals = samples
+    .map(([, value]) => Number(value))
     .sort((a, b) => a - b)
 
   if (realVals.length < 3) {
@@ -78,10 +100,8 @@ function main() {
   const clampEst = (v) => Math.min(hi, Math.max(20000, Math.round(v)))
 
   // Grid window: same 53-week span the widget draws, ending on today.
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const thisMonday = addDays(today, -weekdayMon(today))
-  const start = addDays(thisMonday, -(WEEKS - 1) * 7)
+  const [start, end] = range ?? [addDays(thisMonday, -(WEEKS - 1) * 7), today]
   const startMs = start.getTime()
   const spanMs = Math.max(1, today.getTime() - startMs)
 
@@ -92,42 +112,48 @@ function main() {
   const G_HI = 1.0 // present-day multiplier
 
   const rand = mulberry32(SEED)
-  const days = {}
+  const days = { ...existing?.days }
   let filled = 0
 
-  // Reconstruct EVERY in-grid day the real record lacks — interior gaps are
-  // lost data too, not days off — up to today. Real days are never overwritten.
-  for (let d = new Date(start); d <= today; d = addDays(d, 1)) {
+  for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
     const k = key(d)
-    if ((Number(realDays[k]) || 0) > 0) continue // genuine surviving day — keep as-is
+    if (Object.hasOwn(realDays, k) || Object.hasOwn(days, k)) continue
 
     const wd = d.getDay() // 0=Sun … 6=Sat
     const weekend = wd === 0 || wd === 6
     // Near-daily worker: almost nothing skipped — only a rare important day off.
     const activeP = weekend ? 0.95 : 0.985
-    if (rand() >= activeP) continue
+    if (!range && rand() >= activeP) continue
 
     const t = (d.getTime() - startMs) / spanMs // 0 (oldest) … 1 (today)
-    const growth = G_LO * Math.pow(G_HI / G_LO, t) // accelerating ramp
+    const growth = range ? 1 : G_LO * Math.pow(G_HI / G_LO, t)
     // Bootstrap: sample a surviving day, apply the trend, add ±35% noise.
     const base = realVals[Math.floor(rand() * realVals.length)]
     const jitter = 0.65 + rand() * 0.7
-    days[k] = clampEst(base * jitter * growth * (weekend ? 0.9 : 1))
+    const value = base * jitter * growth * (weekend ? 0.9 : 1)
+    days[k] = clampEst(range ? Math.round(value / 1000) * 1000 : value)
     filled++
   }
 
+  if (!filled) {
+    console.log('No missing days to reconstruct.')
+    return
+  }
+
   const total = Object.values(days).reduce((a, b) => a + b, 0)
+  const basis = {
+    sampledFromDays: realVals.length,
+    window: { from: key(start), to: key(end) },
+    valueRange: { min: lo, max: hi },
+    trend: range ? 'sampled from nearby measured days' : 'increasing (accelerating adoption)',
+  }
   const est = {
     generatedAt: new Date().toISOString(),
     kind: 'estimated',
-    note: 'Reconstructed estimate for days lost to a disk failure — NOT measured usage. Bootstrapped from the surviving real days, with an upward usage trend over time.',
-    basis: {
-      sampledFromDays: realVals.length,
-      window: { from: key(start), to: key(today) },
-      valueRange: { min: lo, max: hi },
-      trend: 'increasing (accelerating adoption)',
-    },
-    estimatedDays: filled,
+    note: 'Estimated usage reconstructed from measured days around gaps in the usage history.',
+    basis: existing?.basis ?? basis,
+    additions: existing ? [...(existing.additions ?? []), basis] : [],
+    estimatedDays: Object.keys(days).length,
     total,
     days,
   }
@@ -135,8 +161,8 @@ function main() {
   writeFileSync(OUT_FILE, JSON.stringify(est, null, 2) + '\n')
   console.log(`estimated → ${OUT_FILE}`)
   console.log(
-    `  ${filled} reconstructed days · ${(total / 1e6).toFixed(1)}M est. tokens\n` +
-      `  window ${key(start)} … ${key(today)} · trend up · sampled from ${realVals.length} real days`,
+    `  ${filled} days added · window ${key(start)} … ${key(end)}\n` +
+      `  sampled from ${realVals.length} measured days`,
   )
 }
 

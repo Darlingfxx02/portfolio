@@ -6,6 +6,7 @@ import './index.css'
 import './tailwind.css'
 
 const mockupEditorModule = lazy(() => import('./tools/mockup/MockupEditor.tsx'))
+const zindaPrototypeModule = lazy(() => import('./tools/zinda/ZindaPrototype.tsx'))
 const portfolioModule = lazy(async () => {
   const [{ default: App }, { PersonalizationProvider }, { SiteBoot }] =
     await Promise.all([
@@ -33,16 +34,15 @@ const portfolioModule = lazy(async () => {
 // keeping startup compatible with the site's strict CSP.
 document.documentElement.lang = getInitialLanguage()
 
-const isMockupRoute = window.location.pathname.replace(/\/$/, '') === '/tools/mockup'
+const toolPath = window.location.pathname.replace(/\/$/, '')
+const page = toolPath === '/tools/zinda'
+  ? zindaPrototypeModule
+  : toolPath === '/tools/mockup' ? mockupEditorModule : portfolioModule
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Suspense fallback={null}>
-      {isMockupRoute ? (
-        createElement(mockupEditorModule)
-      ) : (
-        createElement(portfolioModule)
-      )}
+      {createElement(page)}
     </Suspense>
   </StrictMode>,
 )

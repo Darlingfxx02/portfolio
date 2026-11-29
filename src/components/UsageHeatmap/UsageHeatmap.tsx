@@ -39,10 +39,6 @@ const confettiModules = [
 
 /** Per-day token snapshot produced by scripts/aggregate-usage.mjs. */
 type UsagePayload = {
-  metric: string
-  total: number
-  activeDays: number
-  lastDay: string | null
   days: Record<string, number>
 }
 
@@ -58,33 +54,37 @@ type EstimatePayload = {
 }
 
 const WEEKS = 53
-/**
- * Live-first fetch: the deployed backend (/api/usage) wins when it's up;
- * otherwise the committed snapshot (/usage.json) keeps the cubes alive. Mirrors
- * how personalization falls back to a default when the backend is absent.
- */
-async function loadUsage(): Promise<UsagePayload | null> {
-  // The CDN caches plain static-file URLs independently from deployments. Add
-  // a per-load version to the fallback so a newly published snapshot is visible
-  // immediately instead of waiting for an old /usage.json object to expire.
-  const snapshotUrl = `/usage.json?v=${Date.now()}`
-  for (const url of ['/api/usage', snapshotUrl]) {
-    try {
-      const res = await fetch(url, { cache: 'no-store' })
-      if (!res.ok) continue
-      const data = (await res.json()) as UsagePayload
-      if (data && data.days && typeof data.days === 'object') return data
-    } catch {
-      // try the next source
-    }
+async function fetchUsage(url: string): Promise<UsagePayload | null> {
+  try {
+    const res = await fetch(url, { cache: 'no-store' })
+    if (!res.ok) return null
+    const data = (await res.json()) as UsagePayload
+    if (data?.days && typeof data.days === 'object' && !Array.isArray(data.days)) return data
+  } catch {
+    // The other source may still have a usable snapshot.
   }
   return null
+}
+
+/** A partial or stale live snapshot can supplement the archive without hiding history. */
+async function loadUsage(): Promise<UsagePayload | null> {
+  const [snapshot, live] = await Promise.all([
+    fetchUsage(`/usage.json?v=${Date.now()}`),
+    fetchUsage('/api/usage'),
+  ])
+  if (!snapshot || !live) return snapshot ?? live
+
+  const days = { ...snapshot.days }
+  for (const [day, value] of Object.entries(live.days)) {
+    days[day] = Math.max(days[day] ?? 0, value)
+  }
+  return { days }
 }
 
 /** Best-effort load of the disk-loss reconstruction. Absent → widget just skips it. */
 async function loadEstimate(): Promise<EstimatePayload | null> {
   try {
-    const res = await fetch('/usage-estimated.json', { cache: 'no-cache' })
+    const res = await fetch(`/usage-estimated.json?v=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return null
     const data = (await res.json()) as EstimatePayload
     if (data && data.days && typeof data.days === 'object') return data
@@ -169,6 +169,10 @@ function cellLabel(cell: Cell, lang: Lang): string {
   if (cell.value <= 0) {
     return lang === 'ru' ? `Нет активности · ${d}` : `No activity · ${d}`
   }
+  if (cell.estimated) {
+    const tokens = (Math.round(cell.value / 1000) * 1000).toLocaleString(locale)
+    return lang === 'ru' ? `≈${tokens} токенов · оценка · ${d}` : `≈${tokens} tokens · estimate · ${d}`
+  }
   const tokens = cell.value.toLocaleString(locale)
   return lang === 'ru' ? `${tokens} токенов · ${d}` : `${tokens} tokens · ${d}`
 }
@@ -197,13 +201,13 @@ function buildGrid(
     for (let r = 0; r < 7; r++) {
       const date = addDays(start, c * 7 + r)
       const key = dateKey(date)
-      const real = days[key] || 0
-      const est = real > 0 ? 0 : estimated[key] || 0
+      const real = days[key]
+      const est = real === undefined ? estimated[key] ?? 0 : 0
       col.push({
         date,
         key,
-        value: real > 0 ? real : est,
-        estimated: real <= 0 && est > 0,
+        value: real ?? est,
+        estimated: est > 0,
         future: date > today,
         birthday: date.getMonth() === 2 && date.getDate() === 6,
       })
@@ -393,6 +397,7 @@ export function UsageHeatmap() {
       id="usage"
       className={styles.section}
       ref={sectionRef}
+      style={{ '--usage-weeks': WEEKS } as CSSProperties}
       aria-label={lang === 'ru' ? 'Активность использования ИИ за год' : 'AI usage over the past year'}
     >
       <div className={styles.leftFade} data-show={leftFade || undefined} aria-hidden />
@@ -409,7 +414,7 @@ export function UsageHeatmap() {
       >
         <div className={styles.cols} onMouseLeave={() => setTip(null)}>
           {cols.map((col, ci) => (
-            <div key={ci} className={styles.col}>
+            <div key={ci} className={styles.col} style={{ '--usage-column': ci } as CSSProperties}>
               <span className={styles.year}
                 data-align={ci < 4 ? 'start' : ci >= cols.length - 4 ? 'end' : undefined}>
                 {ci === cols.length - 1 ? (
@@ -418,13 +423,14 @@ export function UsageHeatmap() {
                   <span className={styles.yearText}>{yearLabels[ci]}</span>
                 ) : null}
               </span>
-              {col.map((cell) =>
+              {col.map((cell, row) =>
                 cell.future ? (
                   <span key={cell.key} className={styles.cellFuture} />
                 ) : (
                   <span
                     key={cell.key}
                     className={styles.cell}
+                    style={{ '--usage-row': row } as CSSProperties}
                     data-level={levelOf(cell.value, thresholds)}
                     data-estimated={cell.estimated || undefined}
                     data-birthday={cell.birthday || undefined}

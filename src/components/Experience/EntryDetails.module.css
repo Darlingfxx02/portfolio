@@ -1,0 +1,84 @@
+.details {
+  --entry-icon-size: 20px;
+  --connector-offset: 30px;
+  --connector-start: calc((var(--entry-icon-size) - var(--entry-rule-width)) / 2);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: center;
+  color: var(--text-mid);
+  font-family: var(--font-sans);
+  font-size: var(--entry-title-size);
+  font-weight: var(--wt-regular);
+  line-height: var(--entry-line-height);
+}
+
+.icon {
+  grid-column: 1;
+  grid-row: 1;
+  z-index: 1;
+  width: var(--entry-icon-size, 16px);
+  height: var(--entry-icon-size, 16px);
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.title,
+.description {
+  grid-column: 1;
+  padding-inline-start: var(--connector-offset);
+}
+
+.title {
+  grid-row: 1;
+  color: var(--text);
+}
+
+.description {
+  position: relative;
+  grid-row: 2;
+}
+
+.description::before {
+  position: absolute;
+  /* The bend meets the first line even when the description wraps. */
+  inset-inline-start: var(--connector-start);
+  inset-block-start: calc(0.5lh - 28px + var(--entry-rule-width) / 2);
+  width: 10px;
+  height: 28px;
+  background: linear-gradient(to bottom, transparent 56%, var(--entry-rule-color) 90%);
+  clip-path: path('M 0.5 0 H 1.25 L 1.5 21 C 1.5 24.5 2.5 26.5 5.5 26.5 H 10 V 28 H 5.5 C 1.9 28 0 25.7 0 21 Z');
+  content: '';
+  pointer-events: none;
+}
+
+.period {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  color: var(--text-dim);
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr) fit-content(43%);
+  }
+
+  .period {
+    color: var(--text-mid);
+    font-size: var(--entry-subtitle-size);
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 360px) {
+  .details {
+    --connector-offset: 24px;
+    column-gap: 4px;
+  }
+}

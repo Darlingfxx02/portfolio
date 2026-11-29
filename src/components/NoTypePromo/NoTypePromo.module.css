@@ -1,6 +1,8 @@
 .scene {
   width: 100%;
-  border-radius: 16px;
+  max-width: 560px;
+  align-self: flex-start;
+  border-radius: 14px;
   overflow: clip;
   box-shadow: var(--shadow-glass);
   --lg-foreground: var(--control-text-strong);
@@ -17,12 +19,12 @@
 .card {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
   width: 100%;
-  min-height: 66px;
-  padding: 8px 12px;
+  min-height: 56px;
+  padding: 6px 10px;
   border: 1px solid transparent;
-  border-radius: 16px;
+  border-radius: 14px;
   color: var(--text);
   font-family: var(--font-sans);
   text-align: left;
@@ -37,9 +39,9 @@
 
 .face {
   position: relative;
-  flex: 0 0 57px;
-  width: 57px;
-  height: 40px;
+  flex: 0 0 50px;
+  width: 50px;
+  height: 35px;
   border-radius: 24px;
   overflow: hidden;
   isolation: isolate;
@@ -67,14 +69,14 @@
 .faceCanvas {
   position: absolute;
   inset: 0;
-  width: 57px;
-  height: 40px;
+  width: 100%;
+  height: 100%;
 }
 
 .copy {
   display: flex;
   flex-direction: column;
-  gap: var(--entry-copy-gap);
+  gap: 3px;
   flex: 1 1 0;
   min-width: 0;
   line-height: var(--entry-line-height);
@@ -82,7 +84,7 @@
 }
 
 .title {
-  font-size: var(--entry-title-size);
+  font-size: 15px;
   font-weight: var(--entry-title-weight);
   white-space: nowrap;
 }
@@ -90,7 +92,7 @@
 .description {
   display: block;
   color: var(--text-dim);
-  font-size: var(--entry-subtitle-size);
+  font-size: 14px;
   font-weight: var(--entry-subtitle-weight);
   overflow: hidden;
   white-space: nowrap;
@@ -100,19 +102,15 @@
 .open {
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   color: var(--control-text-strong);
 }
 
-@media (max-width: 720px) {
-  .open svg { width: 22px; height: 22px; }
-}
-
 @media (max-width: 360px) {
   .card {
-    gap: 12px;
+    gap: 10px;
   }
 }

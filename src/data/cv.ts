@@ -30,7 +30,7 @@ export const cv = {
   ],
   // Headline metrics — a scannable strip near the top of the CV.
   highlights: [
-    { value: { ru: '2', en: '2' }, label: { ru: 'AI-продукта в текущей роли', en: 'AI products in my current role' } },
+    { value: { ru: '2', en: '2' }, label: { ru: 'AI-продукта в WMT AI', en: 'AI products at WMT AI' } },
     { value: { ru: '2', en: '2' }, label: { ru: 'публичных финтех-кейса', en: 'public fintech case studies' } },
     { value: { ru: '3-4', en: '3-4' }, label: { ru: 'проектных потока параллельно', en: 'project streams in parallel' } },
     { value: { ru: '3+ года', en: '3+ years' }, label: { ru: 'в продуктовом дизайне', en: 'in product design' } },
@@ -39,14 +39,14 @@ export const cv = {
   achievements: {
     wmt: {
       ru: [
-        'Отвечаю за end-to-end дизайн-цикл: UX-архитектуру, user flows, прототипы, UI, handoff, дизайн-ревью и итерации после релиза',
-        'Проектирую enterprise UX: роли и права доступа, LLM-сценарии, системные состояния, ошибки и edge cases',
-        'Перевожу ранние сценарии в AI- и code-прототипы, развиваю дизайн-систему и сопровождаю реализацию с продуктом, аналитикой и разработкой',
+        'Отвечал за end-to-end дизайн-цикл: UX-архитектуру, user flows, прототипы, UI, handoff, дизайн-ревью и итерации после релиза',
+        'Проектировал enterprise UX: роли и права доступа, LLM-сценарии, системные состояния, ошибки и edge cases',
+        'Переводил ранние сценарии в AI- и code-прототипы, развивал дизайн-систему и сопровождал реализацию с продуктом, аналитикой и разработкой',
       ],
       en: [
-        'Own the end-to-end design cycle: UX architecture, user flows, prototypes, UI, handoff, design review, and post-release iteration',
-        'Design enterprise UX across roles and permissions, LLM journeys, system states, errors, and edge cases',
-        'Turn early journeys into AI and code prototypes, evolve the design system, and support delivery with product, analytics, and engineering',
+        'Owned the end-to-end design cycle: UX architecture, user flows, prototypes, UI, handoff, design review, and post-release iteration',
+        'Designed enterprise UX across roles and permissions, LLM journeys, system states, errors, and edge cases',
+        'Turned early journeys into AI and code prototypes, evolved the design system, and supported delivery with product, analytics, and engineering',
       ],
     },
     uxart: {

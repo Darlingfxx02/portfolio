@@ -1,4 +1,5 @@
 import wmtLogo from '@/assets/company/wmt.svg'
+import { uxartCover, zindaCover } from '@/data/cases'
 
 // Every image used by the portfolio, including routes that are not mounted at
 // boot. Keep the exact cache-busting query from the rendered source so the
@@ -20,11 +21,10 @@ export const siteBootImageSources = [
   '/company-favicons/uxart-current.svg?v=20260726-3',
 
   '/cases/case-cover-rcon.png',
-  '/cases/case-cover-uxart.avif?v=20260723-1',
-  '/cases/case-cover-zinda-formation.jpg',
+  uxartCover,
+  zindaCover,
   '/cases/case-cover-zinda-mobile.jpg',
   '/cases/case-cover-zinda-system.jpg',
-  '/cases/uxart.webp',
 
   '/media-grid/crypto-wallet-swap.jpg?v=20260729-1',
   '/media-grid/pink-onboarding.avif?v=20260825-1',

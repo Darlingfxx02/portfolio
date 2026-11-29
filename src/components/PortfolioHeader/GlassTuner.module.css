@@ -9,7 +9,7 @@
   border-radius: 14px;
   background: #18181b;
   color: #f5f5f7;
-  font: 12px/1.4 var(--font-sf);
+  font: 12px/1.4 var(--font-sans);
   box-shadow: 0 12px 36px #0006;
   pointer-events: auto;
 }

@@ -1,6 +1,8 @@
+import { sberLogo } from '@/data/experience'
 import { profile } from '@/data/profile'
 import { t, useLang } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
+import { ProfileModel } from './ProfileModel'
 import styles from './Profile.module.css'
 
 export function Profile() {
@@ -9,45 +11,44 @@ export function Profile() {
 
   return (
     <section className={styles.section}>
-      <div
-        className={styles.hero}
-        aria-label={lang === 'ru' ? 'Видео-портрет' : 'Portrait video'}
-      >
-        <video
-          className={styles.video}
-          autoPlay
-          muted
-          loop
-          playsInline
-          poster={theme === 'dark' ? '/hero-video-poster.png' : undefined}
-          aria-label={t(profile.name, lang)}
-        >
-          <source src="/hero-video-silent.webm" type="video/webm" />
-        </video>
-        <div className={styles.videoGradients} aria-hidden />
-      </div>
-
-      <div className={styles.intro}>
+      <header className={styles.header}>
+        <ProfileModel model="pepe" />
         <div className={styles.identity}>
-          <p className={styles.name}>{t(profile.name, lang)}</p>
-          <p className={styles.age}>{t(profile.age, lang)}</p>
-        </div>
-        <div className={styles.description}>
-          <p className={styles.introText}>
-            {t(profile.bio.lead, lang)}
-          </p>
-          <p className={styles.tokenLine}>
-            <span>{t(profile.bio.token, lang)}</span>
-            <span className={styles.aiIcons} aria-label="Codex and Claude">
-              <img className={styles.codexIcon}
-                src={theme === 'light' ? '/stickers/codex-icon-dark.png' : '/stickers/codex-icon.webp'}
-                alt="Codex" />
-              <img src="/stickers/claude-icon.webp" alt="Claude" />
+          <h1 className={styles.name}>
+            {t(profile.name, lang)},{' '}<span className={styles.age}>{t(profile.age, lang)}</span>
+          </h1>
+          <p>
+            {t(profile.role, lang)} {lang === 'ru' ? 'в' : 'at'}{' '}
+            <span className={styles.employer}>
+              <img src={sberLogo} alt="" width={14} height={14} />
+              {lang === 'ru' ? 'Сбере' : t(profile.employer, lang)}
             </span>
-            <span>{t(profile.bio.tail, lang)}</span>
           </p>
         </div>
-      </div>
+      </header>
+
+      <p className={styles.bio}>
+        {t(profile.bio.lead, lang)}{' '}
+        <span className={styles.tokens}>
+          {t(profile.bio.token, lang)}{' '}
+          <span className={styles.aiIcons}>
+            <img className={styles.codexIcon}
+              src={theme === 'light' ? '/stickers/codex-icon-dark.png' : '/stickers/codex-icon.webp'}
+              alt="Codex" />
+            <img src="/stickers/claude-icon.webp" alt="Claude" />
+          </span>
+        </span>{' '}
+        {t(profile.bio.tail, lang)}
+      </p>
+
+      <p className={styles.contacts}>
+        {lang === 'ru' ? 'Связаться можно в ' : 'You can reach me on '}
+        <a href={profile.telegram} target="_blank" rel="noreferrer">Telegram</a>
+        {lang === 'ru' ? ', на ' : ', '}
+        <a href={profile.links.claudeSkills} target="_blank" rel="noreferrer">GitHub</a>
+        {lang === 'ru' ? ' или по ' : ' or by '}
+        <a href={`mailto:${profile.email}`}>{lang === 'ru' ? 'почте' : 'email'}</a>.
+      </p>
     </section>
   )
 }

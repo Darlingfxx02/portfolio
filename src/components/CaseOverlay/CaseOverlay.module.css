@@ -13,7 +13,7 @@
   padding: 88px clamp(20px, 7vw, 120px) 140px;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
   animation: canvasIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 

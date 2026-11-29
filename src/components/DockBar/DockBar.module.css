@@ -121,6 +121,36 @@
 .dock[data-controls] { gap: 8px; }
 .control { flex: none; pointer-events: auto; }
 
+@media (max-width: 720px) {
+  .wrap {
+    --dock-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    bottom: var(--dock-bottom);
+  }
+
+  .wrap::before {
+    position: absolute;
+    z-index: -1;
+    inset: -24px 0 calc(-1 * var(--dock-bottom));
+    background: linear-gradient(to bottom, transparent, rgb(var(--bg-rgb) / 82%) 72%, var(--bg));
+    pointer-events: none;
+    content: '';
+  }
+
+  .dock[data-controls] .control {
+    position: absolute;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+  }
+
+  .dock[data-controls] .control:first-child {
+    inset-inline-end: calc(100% + 8px);
+  }
+
+  .dock[data-controls] .control:last-child {
+    inset-inline-start: calc(100% + 8px);
+  }
+}
+
 /* Flanking buttons — each its own pill, vertically centered on the CTA. */
 .burger {
   pointer-events: auto;
@@ -213,7 +243,7 @@
   border-radius: 999px;
   background: var(--text);
   color: var(--bg);
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
   font-size: var(--segment-font-size);
   font-weight: var(--wt-medium);
   line-height: 1.5;

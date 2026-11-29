@@ -31,7 +31,7 @@
   flex-direction: column;
   gap: 1.2em;
   color: var(--text-mid);
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: var(--wt-regular);
   line-height: 1.5;
@@ -59,7 +59,7 @@
   background: var(--fill);
   border: none;
   color: var(--text);
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: var(--wt-regular);
   letter-spacing: var(--tracking-body);
@@ -98,7 +98,7 @@
 /* Underlined link, matching the homepage bio links. */
 .social {
   color: var(--text);
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
   font-size: 15px;
   font-weight: var(--wt-medium);
   letter-spacing: -0.02em;

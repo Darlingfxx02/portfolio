@@ -9,8 +9,8 @@
   width: 100%;
   /* Keep enough document height for every tab so swapping a short panel in
      cannot make the browser clamp scrollY and visibly move the page. */
-  min-height: calc(100svh - 72px);
-  padding-top: 56px;
+  min-height: calc(100svh - var(--portfolio-page-top));
+  padding-top: var(--portfolio-panel-top, 56px);
   animation: panelIn 110ms ease-out both;
   outline: none;
 }
@@ -20,13 +20,22 @@
   animation-delay: calc(35ms + var(--reveal-index, 0) * 45ms);
 }
 
-.workGroup {
+.workGroup,
+.homeCases {
   display: flex;
   flex-direction: column;
-  width: calc(100% - 2 * var(--pad));
   max-width: 640px;
+}
+
+.workGroup {
+  width: calc(100% - 2 * var(--pad));
   margin: 0 auto;
-  padding-bottom: 160px;
+  padding-bottom: var(--footer-lead-in);
+}
+
+.homeCases {
+  gap: var(--home-section-content-gap);
+  width: 100%;
 }
 
 .jobList {
@@ -283,7 +292,7 @@ a.workItem::after {
 .workTitle {
   display: inline;
   min-width: 0;
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
   font-size: 15px;
   font-weight: var(--wt-regular);
   line-height: 1.5;
@@ -336,7 +345,7 @@ a.workItem::after {
 
 .workMeta {
   color: var(--text-dim);
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
   letter-spacing: 0;
@@ -359,8 +368,8 @@ a.workItem::after {
   width: calc(100% - 2 * var(--pad));
   max-width: 640px;
   margin: 0 auto;
-  padding-bottom: 160px;
-  font-family: var(--font-sf);
+  padding-bottom: var(--footer-lead-in);
+  font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -418,6 +427,7 @@ a.workItem::after {
   --photo-gap: 12px;
   --photo-loop-distance: 800px;
   --photo-stage-overscan: 168px;
+  --photo-glow-top: 16px;
   --carousel-content-width: min(640px, calc(100vw - 2 * var(--pad)));
   --carousel-effect-width: min(100vw, 840px);
   --edge-effect-width: max(
@@ -432,6 +442,7 @@ a.workItem::after {
   width: 100vw;
   height: var(--photo-height);
   max-width: 840px;
+  margin-top: var(--photo-glow-top);
   margin-left: 50%;
   transform: translateX(-50%);
 }
@@ -441,6 +452,11 @@ a.workItem::after {
   inset: calc(-1 * var(--photo-stage-overscan)) 0;
   isolation: isolate;
   overflow: hidden;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--photo-stage-overscan) - var(--photo-glow-top)),
+    black var(--photo-stage-overscan)
+  );
 }
 
 .photoGlowRail {
@@ -628,7 +644,7 @@ a.workItem::after {
   margin: 0;
   overflow: hidden;
   border-radius: 10px;
-  background: var(--fill);
+  background: var(--card-bg);
 }
 
 .photoCard img {
@@ -679,8 +695,7 @@ a.workItem::after {
 
 @media (max-width: 720px) {
   .panel {
-    min-height: calc(100svh - 64px);
-    padding-top: 48px;
+    padding-top: var(--portfolio-panel-top, 32px);
   }
 
   /* Mobile Safari can keep SVG children rasterized inside a completed
@@ -693,12 +708,69 @@ a.workItem::after {
     animation-fill-mode: backwards;
   }
 
-  .workGroup {
-    padding-bottom: 120px;
+  .jobList {
+    gap: 36px;
+  }
+
+  .job {
+    gap: 14px;
+  }
+
+  .jobHeader {
+    grid-template-columns: var(--company-logo-size) minmax(0, 1fr) fit-content(40%);
+    column-gap: 10px;
+  }
+
+  .jobRole,
+  .jobPeriod,
+  .workMeta {
+    color: var(--text-mid);
+  }
+
+  .jobPeriod {
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .jobProjects {
+    padding-left: calc(var(--company-logo-size) / 2 + 9px);
+    border-color: var(--entry-rule-color);
+  }
+
+  .workTitleRow {
+    align-items: baseline;
+  }
+
+  .workItem[data-disabled] .workTitle,
+  .workItem[data-disabled] .workMeta {
+    color: var(--text-mid);
+    opacity: 1;
+  }
+
+  .workMeta {
+    font-size: var(--entry-subtitle-size);
+  }
+
+  .workPreviews:not(:has(img)),
+  .previewExpanded:not(:has(img)) {
+    display: none;
   }
 
   .about {
-    padding-bottom: 120px;
+    gap: 36px;
+  }
+
+  .aboutCopy {
+    gap: 24px;
+    line-height: 1.6;
+  }
+
+  .photoCarousel {
+    --photo-stage-overscan: 84px;
+  }
+
+  .connect {
+    gap: 12px;
   }
 }
 

@@ -46,6 +46,9 @@ export function t<T>(value: Loc<T>, lang: Lang): T {
 export function getInitialLanguage(): Lang {
   if (typeof window === 'undefined') return DEFAULT_LANG
 
+  const linkedLanguage = new URLSearchParams(window.location.search).get('lang')
+  if (linkedLanguage === 'ru' || linkedLanguage === 'en') return linkedLanguage
+
   try {
     const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
     return saved === 'ru' || saved === 'en' ? saved : DEFAULT_LANG
@@ -58,6 +61,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, updateLang] = useState<Lang>(getInitialLanguage)
 
   const setLang = useCallback((nextLang: Lang) => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', nextLang)
+      window.history.replaceState(window.history.state, '', url)
+    }
     updateLang(nextLang)
   }, [])
 

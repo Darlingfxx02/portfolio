@@ -5,18 +5,11 @@ import {
   Sun,
 } from '@phosphor-icons/react'
 import { cv } from '@/data/cv'
-import wmtLogo from '@/assets/company/wmt.svg'
-import { experience, type ExperienceItem } from '@/data/experience'
+import { experience, formatExperienceDate, type ExperienceItem } from '@/data/experience'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher/LanguageSwitcher'
 import { useLang, t } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import styles from './Cv.module.css'
-
-const COMPANY_LOGOS: Record<string, string> = {
-  wmt: wmtLogo,
-  uxart: '/company-favicons/uxart-current.svg?v=20260726-3',
-  zinda: '/company-favicons/zinda.svg',
-}
 
 const CV_LABELS = {
   download: { ru: 'Скачать PDF', en: 'Download PDF' },
@@ -69,19 +62,21 @@ export function Cv() {
     window.print()
   }
 
-  const renderPeriod = (item: ExperienceItem) => (
-    <p className={styles.period}>
-      <img src="/cv/icon-briefcase.svg" alt="" aria-hidden="true" />
-      <time dateTime={item.period.start}>{item.period.start}</time>
-      {' - '}
-      {item.period.ongoing ? (
-        t(CV_LABELS.present, lang)
-      ) : (
-        <time dateTime={item.period.end}>{item.period.end}</time>
-      )}
-      {item.period.duration && <span> · {t(item.period.duration, lang)}</span>}
-    </p>
-  )
+  const renderPeriod = ({ period }: ExperienceItem) => {
+    const { start, end, ongoing, duration } = period
+    return (
+      <p className={styles.period}>
+        <img src="/cv/icon-briefcase.svg" alt="" aria-hidden="true" />
+        {!end && !ongoing && (lang === 'ru' ? 'С ' : 'From ')}
+        <time dateTime={start}>{formatExperienceDate(start, lang)}</time>
+        {(end || ongoing) && ' - '}
+        {ongoing ? t(CV_LABELS.present, lang) : end && (
+          <time dateTime={end}>{formatExperienceDate(end, lang)}</time>
+        )}
+        {duration && <span> · {t(duration, lang)}</span>}
+      </p>
+    )
+  }
 
   const renderStudioProjects = () => (
     <section className={styles.studioProjects}>
@@ -95,13 +90,13 @@ export function Cv() {
             ? t(cv.achievements[item.id], lang)
             : []
           const tags = entryTags(t(item.category, lang))
-          const logo = COMPANY_LOGOS[item.id]
+          const logo = item.logo
 
           return (
             <article key={item.id} className={styles.project}>
               <header className={styles.projectHead}>
                 <div>
-                  <h5 className={styles.projectName}>{item.company}</h5>
+                  <h5 className={styles.projectName}>{t(item.company, lang)}</h5>
                   <p className={styles.projectRole}>{t(item.category, lang)}</p>
                 </div>
                 {logo && (
@@ -124,10 +119,12 @@ export function Cv() {
                 ))}
               </div>
 
-              <p className={styles.projectSummary}>
-                <strong>{t(item.lead, lang)}</strong>
-                {t(item.text, lang)}
-              </p>
+              {(item.lead || item.text) && (
+                <p className={styles.projectSummary}>
+                  {item.lead && <strong>{t(item.lead, lang)}</strong>}
+                  {item.text && t(item.text, lang)}
+                </p>
+              )}
 
               {bullets.length > 0 && (
                 <ul className={styles.projectResults}>
@@ -148,13 +145,14 @@ export function Cv() {
       ? t(cv.achievements[item.id], lang)
       : []
     const tags = entryTags(t(item.category, lang))
-    const logo = COMPANY_LOGOS[item.id]
+    const logo = item.logo
+    const hasSummary = item.lead || item.text
 
     return (
       <article key={item.id} className={styles.job}>
         <header className={styles.jobHead}>
           <div>
-            <h3 className={styles.company}>{item.company}</h3>
+            <h3 className={styles.company}>{t(item.company, lang)}</h3>
             <p className={styles.role}>{t(item.category, lang)}</p>
             {renderPeriod(item)}
           </div>
@@ -172,18 +170,22 @@ export function Cv() {
           )}
         </header>
 
-        <div className={styles.tags}>
-          {tags.map((tag) => (
-            <span key={tag}>{tag}</span>
-          ))}
-        </div>
+        {(hasSummary || tags.length > 1) && (
+          <div className={styles.tags}>
+            {tags.map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+          </div>
+        )}
 
-        <div className={styles.jobBody}>
-          <p>
-            <strong>{t(item.lead, lang)}</strong>
-            {t(item.text, lang)}
-          </p>
-        </div>
+        {hasSummary && (
+          <div className={styles.jobBody}>
+            <p>
+              {item.lead && <strong>{t(item.lead, lang)}</strong>}
+              {item.text && t(item.text, lang)}
+            </p>
+          </div>
+        )}
 
         {bullets.length > 0 && (
           <div className={styles.jobBody}>

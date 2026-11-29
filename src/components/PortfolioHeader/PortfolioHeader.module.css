@@ -10,7 +10,7 @@
   height: 80px;
   padding: 14px 28px;
   color: var(--control-text-strong);
-  font-family: var(--font-sf);
+  font-family: var(--font-sans);
   pointer-events: none;
 }
 
@@ -24,6 +24,18 @@
 .language { left: 28px; }
 .theme { right: 28px; }
 
+.caseTitle {
+  padding: 13px 20px;
+  overflow: hidden;
+  color: var(--control-text-strong);
+  font-size: 16px;
+  font-weight: var(--wt-medium);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  text-shadow: var(--control-text-shadow);
+  white-space: nowrap;
+}
+
 .scene {
   max-width: calc(100% - 132px);
   border-radius: 999px;
@@ -32,6 +44,10 @@
   background: transparent;
   box-shadow: var(--shadow-glass);
   pointer-events: auto;
+}
+
+.caseTitleScene {
+  pointer-events: none;
 }
 
 .backdrop {
@@ -193,6 +209,10 @@
     --glass-gap: 0px;
     gap: 0;
     padding: 4px var(--glass-inset);
+  }
+
+  .tab {
+    min-height: 44px;
   }
 }
 

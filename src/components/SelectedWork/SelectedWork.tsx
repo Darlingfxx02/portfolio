@@ -3,6 +3,7 @@ import styles from './SelectedWork.module.css'
 import { getWorks, peekWorks } from '@/lib/works'
 import { trackEvent } from '@/lib/analytics'
 import { useLang } from '@/lib/i18n'
+import { uxartCover, zindaCover } from '@/data/cases'
 
 // Fallback pool — used until/unless the CMS returns works (VITE_DIRECTUS_URL
 // unset or backend down). Rather than blank neutral tiles (which read as a
@@ -11,10 +12,10 @@ import { useLang } from '@/lib/i18n'
 // `url` but no `caseId`, so they render as a plain gallery.
 type PoolItem = { id: string; ratio: number; url?: string; caseId?: string }
 const CASE_FALLBACK: PoolItem[] = [
-  { id: 'uxart', url: '/cases/uxart.webp', ratio: 0.64, caseId: 'uxart' },
+  { id: 'uxart', url: uxartCover, ratio: 0.5625, caseId: 'uxart' },
   {
     id: 'zinda',
-    url: '/cases/case-cover-zinda-formation.jpg',
+    url: zindaCover,
     ratio: 0.5625,
     caseId: 'zinda',
   },

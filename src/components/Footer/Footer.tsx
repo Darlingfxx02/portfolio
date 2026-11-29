@@ -1,27 +1,19 @@
-import { footerContent, socials } from '@/data/footer'
-import { useLang, t } from '@/lib/i18n'
+import type { CSSProperties } from 'react'
+import type { RibbonPalette } from '@/components/HomeGradient/ribbonGradient'
 import styles from './Footer.module.css'
 
-export function Footer() {
-  const { lang } = useLang()
+export function Footer({ palette }: { palette?: RibbonPalette }) {
+  const glowColors = palette ? {
+    '--footer-glow-start': palette[0],
+    '--footer-glow-middle': palette[1],
+    '--footer-glow-end': palette[3],
+  } as CSSProperties : undefined
+
   return (
-    <footer id="contact" className={styles.section}>
-      <div className={styles.eyebrow}>
-        <span className={styles.dot} />
-        <span>{t(footerContent.eyebrow, lang)}</span>
+    <footer id="site-footer" className={styles.section} style={glowColors}>
+      <div className={styles.frame}>
+        <p className={styles.wordmark}>DarlingFxx</p>
       </div>
-
-      <h2 className={styles.title}>{t(footerContent.title, lang)}</h2>
-
-      <ul className={styles.socials}>
-        {socials.map((s) => (
-          <li key={s.label}>
-            <a className={styles.social} href={s.href} target="_blank" rel="noreferrer">
-              {s.label}
-            </a>
-          </li>
-        ))}
-      </ul>
     </footer>
   )
 }

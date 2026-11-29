@@ -1,10 +1,32 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { explorationMedia } from '@/data/explorationMedia'
 import { useCompanyConfigReady } from '@/lib/personalization'
 import { LoadingScreen } from './LoadingScreen'
 
 const MINIMUM_DISPLAY_MS = 350
 const MAXIMUM_WAIT_MS = 2500
 const EXIT_DURATION_MS = 400
+const EXPLORATION_PRELOAD_CONCURRENCY = 3
+
+function preloadExplorationImages() {
+  const slots = explorationMedia.values()
+
+  const loadNext = () => {
+    // The mounted gallery handles its own requests after navigation.
+    if (window.location.hash === '#explorations') return
+    const slot = slots.next()
+    if (slot.done) return
+
+    const image = new Image()
+    image.fetchPriority = 'low'
+    image.onload = image.onerror = loadNext
+    image.src = slot.value.video?.poster ?? slot.value.src
+  }
+
+  for (let index = 0; index < EXPLORATION_PRELOAD_CONCURRENCY; index++) {
+    loadNext()
+  }
+}
 
 function firstScreenImages() {
   return Array.from(document.querySelectorAll<HTMLImageElement>('#root img'))
@@ -52,6 +74,7 @@ export function SiteBoot({ children }: { children: ReactNode }) {
     })
     const frame = window.requestAnimationFrame(() => {
       const images = firstScreenImages()
+      preloadExplorationImages()
       if (!images.length) {
         setMediaProgress(1)
         return

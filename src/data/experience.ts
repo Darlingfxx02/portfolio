@@ -1,8 +1,10 @@
-import type { Loc } from '@/lib/i18n'
+import wmtLogo from '@/assets/company/wmt.svg'
+import type { Lang, Loc } from '@/lib/i18n'
 
 export type ExperienceItem = {
   id: string
-  company: string
+  company: Loc
+  logo?: string
   kind: 'employment' | 'project'
   parentId?: string
   period: {
@@ -12,24 +14,66 @@ export type ExperienceItem = {
     duration?: Loc
   }
   category: Loc
-  lead: Loc
-  text: Loc
+  lead?: Loc
+  text?: Loc
 }
 
 export const experienceHeading = {
   title: 'Work experience',
 }
 
+const transitionDate = '2026-11-30'
+export const sberLogo = '/company-favicons/sber.png'
+export const designEngineerRole: Loc = { ru: 'Дизайн-инженер', en: 'Design Engineer' }
+
+export function formatExperienceDate(date: string, lang: Lang) {
+  if (date.length === 4) return date
+
+  const formatted = new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(date))
+  return lang === 'ru' ? formatted.replace(/\s+г\.$/, '') : formatted
+}
+
+export function formatExperiencePeriod(
+  period: ExperienceItem['period'],
+  lang: Lang,
+  includeDuration = true,
+) {
+  const start = formatExperienceDate(period.start, lang)
+  const end = period.ongoing
+    ? (lang === 'ru' ? 'наст. время' : 'present')
+    : period.end && formatExperienceDate(period.end, lang)
+  let dates = `${lang === 'ru' ? 'С' : 'From'} ${start}`
+  if (end) dates = start === end ? start : `${start} — ${end}`
+  return includeDuration && period.duration ? `${dates} (${period.duration[lang]})` : dates
+}
+
 export const experience: ExperienceItem[] = [
   {
-    id: 'wmt',
-    company: 'WMT AI',
+    id: 'sber',
+    company: { ru: 'Сбер', en: 'Sber' },
+    logo: sberLogo,
     kind: 'employment',
-    period: { start: '2025', ongoing: true },
-    category: { ru: 'Продуктовый дизайнер · AI · B2B SaaS', en: 'Product Designer · AI · B2B SaaS' },
+    period: { start: transitionDate },
+    category: designEngineerRole,
+  },
+  {
+    id: 'wmt',
+    company: { ru: 'WMT AI', en: 'WMT AI' },
+    logo: wmtLogo,
+    kind: 'employment',
+    period: { start: '2025', end: transitionDate },
+    category: {
+      ru: `${designEngineerRole.ru} · B2B SaaS`,
+      en: `${designEngineerRole.en} · B2B SaaS`,
+    },
     lead: {
-      ru: 'Веду продуктовый дизайн двух B2B SaaS / AI-продуктов.',
-      en: 'Leading product design for two B2B SaaS / AI products.',
+      ru: 'Вёл продуктовый дизайн двух B2B SaaS / AI-продуктов.',
+      en: 'Led product design for two B2B SaaS / AI products.',
     },
     text: {
       ru: ' НейроКлюч - корпоративный доступ к LLM без передачи персональных данных; Relevanter - AI-сервис для подбора персонала.',
@@ -38,7 +82,8 @@ export const experience: ExperienceItem[] = [
   },
   {
     id: 'uxart',
-    company: 'UXART',
+    company: { ru: 'UXART', en: 'UXART' },
+    logo: '/company-favicons/uxart-current.svg?v=20260726-3',
     kind: 'employment',
     period: {
       start: '2023',
@@ -54,7 +99,7 @@ export const experience: ExperienceItem[] = [
   },
   {
     id: 'ovork',
-    company: 'OVork',
+    company: { ru: 'OVork', en: 'OVork' },
     kind: 'project',
     parentId: 'uxart',
     period: { start: '2024', end: '2025' },
@@ -67,7 +112,8 @@ export const experience: ExperienceItem[] = [
   },
   {
     id: 'zinda',
-    company: 'Zinda',
+    company: { ru: 'Zinda', en: 'Zinda' },
+    logo: '/company-favicons/zinda.svg',
     kind: 'project',
     parentId: 'uxart',
     period: {
@@ -87,7 +133,7 @@ export const experience: ExperienceItem[] = [
   },
   {
     id: 'combogpt',
-    company: 'ComboGPT',
+    company: { ru: 'ComboGPT', en: 'ComboGPT' },
     kind: 'project',
     parentId: 'uxart',
     period: {

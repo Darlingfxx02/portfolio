@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-test('delegated click sound survives icon replacement and respects opt-out', async (t) => {
+test('delegated sounds handle replaced icons and ignore stationary hover changes', async (t) => {
   const listeners = new Map()
   const tones = []
   const parameter = { setValueAtTime() {}, setTargetAtTime() {} }
   class FakeElement {
     constructor(tag, attributes = {}) { this.tag = tag; this.attributes = attributes }
     matches() { return this.tag === 'button' }
-    closest() { return null } // The old icon is already detached by React.
+    closest() { return this.matches() ? this : null }
     getAttribute(name) { return this.attributes[name] ?? null }
   }
   class FakeAudioContext {
@@ -53,4 +53,13 @@ test('delegated click sound survives icon replacement and respects opt-out', asy
   const button = new FakeElement('button')
   handler({ target: removedIcon, composedPath: () => [removedIcon, button] })
   assert.deepEqual(tones, [800], 'A detached SVG still plays exactly one click tone')
+
+  listeners.get('pointerover')?.({ target: button, pointerType: 'mouse' })
+  assert.deepEqual(tones, [800], 'Scrolling a control under the pointer stays silent')
+  const move = listeners.get('pointermove')
+  move({ target: button, pointerType: 'touch' })
+  assert.deepEqual(tones, [800], 'Touch scrolling stays silent')
+  move({ target: button, pointerType: 'mouse' })
+  move({ target: button, pointerType: 'mouse' })
+  assert.deepEqual(tones, [800, 1300], 'Moving over a control plays one hover tone')
 })

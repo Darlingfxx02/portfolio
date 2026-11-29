@@ -1,0 +1,80 @@
+.gradient {
+  --fade-stops:
+    black 12%,
+    rgb(0 0 0 / 75%) 26%,
+    rgb(0 0 0 / 38%) 44%,
+    rgb(0 0 0 / 12%) 61%,
+    rgb(0 0 0 / 3%) 74%,
+    transparent 88%;
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(228px, 28vw, 350px);
+  pointer-events: none;
+}
+
+.colorLayer {
+  --gradient-base-opacity: 0.48;
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  opacity: 0;
+  mask-image: radial-gradient(ellipse 56% 100% at 50% 0%, var(--fade-stops));
+  background: linear-gradient(
+    105deg,
+    rgb(var(--glow-start, 171 206 54) / var(--gradient-base-opacity)),
+    rgb(var(--glow-middle-start, 27 156 84) / var(--gradient-base-opacity)) 35%,
+    rgb(var(--glow-middle-end, 7 145 120) / var(--gradient-base-opacity)) 67%,
+    rgb(var(--glow-end, 0 128 181) / var(--gradient-base-opacity))
+  );
+  transition: opacity 220ms ease-out;
+}
+
+.colorLayer[data-visible] {
+  opacity: 0.25;
+}
+
+.gradient[data-case-sky] .colorLayer[data-visible] {
+  opacity: 0.18;
+}
+
+.canvas {
+  position: absolute;
+  inset: -20px -12px 0;
+  width: calc(100% + 24px);
+  max-width: none;
+  height: calc(100% + 20px);
+  filter: blur(clamp(12px, 2vw, 26px));
+  opacity: 0.8;
+}
+
+.stars {
+  --dot-color: rgb(255 255 255 / 5.3%);
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(100% + clamp(30px, 4vw, 52px));
+  opacity: 0.45;
+  mask-image: linear-gradient(var(--fade-stops));
+  background-image:
+    radial-gradient(circle at calc(var(--dot-spacing) / 4) calc(var(--dot-row-spacing) / 2), var(--dot-color) 0.55px, transparent 1px),
+    radial-gradient(circle at calc(var(--dot-spacing) * 0.75) calc(var(--dot-row-spacing) * 1.5), var(--dot-color) 0.55px, transparent 1px);
+  background-size: var(--dot-spacing) calc(var(--dot-row-spacing) * 2);
+}
+
+:global(:root[data-theme='light']) .colorLayer {
+  --gradient-base-opacity: 0.32;
+}
+
+:global(:root[data-theme='light']) .canvas {
+  opacity: 0.66;
+}
+
+:global(:root[data-theme='light']) .stars {
+  filter: brightness(0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .colorLayer {
+    transition: none;
+  }
+}

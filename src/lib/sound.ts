@@ -122,19 +122,18 @@ export function initSfx() {
   if (inited || typeof document === 'undefined') return
   inited = true
   let last: Element | null = null
-  document.addEventListener('pointerover', (e) => {
+  // Scrolling can move a control under a stationary pointer and fire pointerover.
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return
     const el = (e.target as Element | null)?.closest(SFX_SELECTOR) ?? null
-    if (el && el !== last) {
-      last = el
-      tick()
-    } else if (!el) {
-      last = null
-    }
-  })
+    if (el === last) return
+    last = el
+    if (el) tick()
+  }, { passive: true })
   document.addEventListener('pointerout', (e) => {
     const next = e.relatedTarget instanceof Element
       ? e.relatedTarget.closest(SFX_SELECTOR) : null
-    // Leaving the window produces no next pointerover. Reset here so returning
+    // Leaving the window produces no next pointermove. Reset here so returning
     // to the same control plays feedback, while moves within it stay silent.
     if (next !== last) last = null
   })

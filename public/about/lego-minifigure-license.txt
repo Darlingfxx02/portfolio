@@ -1,0 +1,93 @@
+Classic minifigure – Blender assembly and portfolio export
+
+Geometry adapted from the LDraw.org Official Parts Library:
+https://library.ldraw.org/
+Licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+
+Adaptations: piece assembly, nominal 0.4 mm/LDU scale,
+smooth revolved head from the original profile, CAD print mapped to the head,
+mesh cleanup, ABS materials, and small moulded bevels for rendering.
+The LDraw unit conversion is nominal; the model is intended for visualization.
+https://www.ldraw.org/article/218.html
+
+Silhouette reference: USD253711S, Toy figure
+https://patents.google.com/patent/USD253711S/en
+
+Files and credited authors:
+p/1-16chrd.dat — Philippe Hurbain [Philo]
+p/1-16cyli.dat — Marc Klein [marckl]
+p/1-16cylo.dat — Max Martin Richter [MMR1988]
+p/1-16edge.dat — Marc Klein [marckl]
+p/1-16tndis.dat — Massimo Maso [Sirio]
+p/1-4chrd.dat — Max Martin Richter [MMR1988]
+p/1-4con10.dat — Willy Tschager [Holly-Wood]
+p/1-4con4.dat — Steve Bliss [sbliss]
+p/1-4cyli.dat — James Jessiman
+p/1-4cylo.dat — Max Martin Richter [MMR1988]
+p/1-4edge.dat — James Jessiman
+p/1-4ndis.dat — James Jessiman
+p/1-8chrd.dat — Orion Pobursky [OrionP]
+p/1-8cyli.dat — James Jessiman
+p/1-8cylo.dat — Tim Gould [timgould]
+p/1-8edge.dat — James Jessiman
+p/1-8ndis.dat — James Jessiman
+p/1-8tndis.dat — Massimo Maso [Sirio]
+p/2-4con10.dat — Michael Heidemann [mikeheide]
+p/2-4con4.dat — Mark Kennedy [mkennedy]
+p/2-4cyli.dat — James Jessiman
+p/2-4cylo.dat — Max Martin Richter [MMR1988]
+p/2-4edge.dat — James Jessiman
+p/2-4ring2.dat — Chris Dee [cwdee]
+p/3-16cyli.dat — Mark Kennedy [mkennedy]
+p/3-4cyli.dat — James Jessiman
+p/3-4cylo.dat — Philippe Hurbain [Philo]
+p/3-4edge.dat — James Jessiman
+p/3-4ndis.dat — James Jessiman
+p/3-4ring1.dat — Willy Tschager [Holly-Wood]
+p/4-4cylc.dat — Alex Taylor [anathema]
+p/4-4cyli.dat — James Jessiman
+p/4-4cylo.dat — Mark Kennedy [mkennedy]
+p/4-4disc.dat — James Jessiman
+p/4-4edge.dat — James Jessiman
+p/4-4ndis.dat — James Jessiman
+p/4-4ring3.dat — James Jessiman
+p/5-16cyli.dat — Philippe Hurbain [Philo]
+p/7-16cyli.dat — Magnus Forsberg [MagFors]
+p/box2-5.dat — Steffen [Steffen]
+p/box2-7.dat — Willy Tschager [Holly-Wood]
+p/empty.dat — Steffen [Steffen]
+p/hipstud.dat — Magnus Forsberg [MagFors]
+p/knob1.dat — Philippe Hurbain [Philo]
+p/rect.dat — James Jessiman
+p/rect2p.dat — Donald Sutter [technog]
+p/rect3.dat — Mark Kennedy [mkennedy]
+p/recte3.dat — Steffen [Steffen]
+p/recte4.dat — Steffen [Steffen]
+p/stud.dat — James Jessiman
+p/t04o6250.dat — Paul Easter [pneaster]
+p/tri3a4.dat — Magnus Forsberg [MagFors]
+parts/3626ap01.dat — Jonathan Wilson [jonwil]
+parts/3815b.dat — Nils Schmidt [BlackBrick89]
+parts/3816c.dat — Max Martin Richter [MMR1988]
+parts/3817c.dat — Max Martin Richter [MMR1988]
+parts/3818.dat — Chris Dee [cwdee]
+parts/3819.dat — Chris Dee [cwdee]
+parts/3820.dat — Orion Pobursky [OrionP]
+parts/73200b-f1.dat — Max Martin Richter [MMR1988]
+parts/76382.dat — Magnus Forsberg [MagFors]
+parts/973.dat — Steve Bliss [sbliss]
+parts/s/3626ap01s01.dat — Max Martin Richter [MMR1988]
+parts/s/3626as01.dat — Tore Eriksson [Tore_Eriksson]
+parts/s/3815bs01.dat — Nils Schmidt [BlackBrick89]
+parts/s/3815bs02.dat — Philippe Hurbain [Philo]
+parts/s/3817cs01.dat — Max Martin Richter [MMR1988]
+parts/s/3817cs02.dat — Max Martin Richter [MMR1988]
+parts/s/3817cs03.dat — Max Martin Richter [MMR1988]
+parts/s/3818s01.dat — Magnus Forsberg [MagFors]
+parts/s/3818s02.dat — Magnus Forsberg [MagFors]
+parts/s/3818s03.dat — Magnus Forsberg [MagFors]
+parts/s/3818s04.dat — Magnus Forsberg [MagFors]
+parts/s/973s01.dat — Steve Bliss [sbliss]
+
+LEGO® is a trademark of the LEGO Group.

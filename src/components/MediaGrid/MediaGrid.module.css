@@ -5,6 +5,7 @@
   width: calc(100% - 64px);
   max-width: 832px;
   margin-inline: auto;
+  padding-bottom: var(--footer-lead-in);
 }
 
 .slot {
@@ -14,7 +15,7 @@
   padding: 0;
   overflow: hidden;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--card-bg);
   cursor: zoom-in;
   animation: mediaBlockIn 280ms var(--ease) backwards;
   animation-delay: calc(35ms + var(--reveal-index, 0) * 28ms);
@@ -205,7 +206,14 @@
 
 @media (max-width: 720px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    width: calc(100% - 2 * var(--pad));
+    max-width: 640px;
+  }
+
+  .slot {
+    border-radius: var(--radius);
   }
 
   .viewer[open] {

@@ -1,0 +1,86 @@
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+  width: 100%;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  font-family: var(--font-sans);
+  font-size: var(--entry-title-size);
+  font-weight: var(--wt-regular);
+  line-height: var(--entry-line-height);
+}
+
+.metadata {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.brand {
+  --entry-icon-size: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+
+.brand img {
+  flex: none;
+}
+
+.ndaBadge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--chip-bg);
+  color: var(--text-mid);
+  font-size: 12px;
+  font-weight: var(--wt-strong);
+  line-height: 1.5;
+}
+
+.description {
+  color: var(--text-mid);
+  text-align: end;
+  text-wrap: pretty;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  background: var(--card-bg);
+  object-fit: cover;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--text-mid);
+  outline-offset: 3px;
+}
+
+@media (max-width: 540px) {
+  .showcase {
+    gap: 36px;
+  }
+
+  .metadata {
+    gap: 12px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .description {
+    font-size: var(--entry-subtitle-size);
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+}
