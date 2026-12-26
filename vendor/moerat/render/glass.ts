@@ -899,10 +899,11 @@ export class GlassPass {
       if (radiiChanged && u.uRadii) gl.uniform4fv(u.uRadii, radii, 0, count * 4);
       if (splitsChanged && u.uSplits) gl.uniform4fv(u.uSplits, splits, 0, count * 4);
       if (shapesChanged && u.uShape) gl.uniform4fv(u.uShape, shapeData, 0, count * 4);
+      // The language button uses the multi-body shader even while closed.
+      // Its first frame and the return to a single circle both need fresh bounds.
       if (
         (u.uInterior || u.uBodyBounds) &&
-        (set.bodyEnd > 1 ||
-          (set.bodyEnd === 1 && glass === this.programs[GlassVariant.Extended])) &&
+        set.bodyEnd > 0 &&
         (bodiesChanged || boxesChanged || radiiChanged || splitsChanged || shapesChanged)
       )
         this.setBodyBounds(u, set.bodyEnd);

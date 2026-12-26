@@ -163,7 +163,9 @@ export function LanguageMenu({ backdropRef, glass, placement = 'below', showBack
   return (
     <div ref={rootRef} className={styles.root} data-placement={placement} data-back-visible={String(showBack)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) close()
+        // WebKit can blur a focused option before tapping the trigger without
+        // focusing the button. Outside taps are handled by pointerdown.
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close()
       }}>
       <GlassGroup ref={sceneRef} className={styles.scene}
         backdrop={<GlassBackdrop sourceRef={backdropRef} gutter={gutter} />}

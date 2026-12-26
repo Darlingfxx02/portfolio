@@ -44,6 +44,7 @@ export function createLiquidMenu(elements: Elements) {
   let lastFrame = -1
   let lastTime = 0
   let waiting = false
+  let waitingSince: number | undefined
   let notified = false
   const samples = new WeakMap<MenuPlan, { progress: number; sample: Sample }>()
   let painted: unknown[] = []
@@ -93,12 +94,15 @@ export function createLiquidMenu(elements: Elements) {
     if (!draw && (!plan || !backPlan)) return
     const open = scene.getAttribute('data-menu-open') === 'true'
     const showBack = scene.getAttribute('data-back-visible') === 'true'
+    const moving = !spring.settled || !backSpring.settled
     backSpring.target = showBack ? 1 : 0
     // Both motions draw mass from the same button. Finish closing the menu
     // before splitting/rejoining the arrow; never overlay two source fields.
     spring.target = open && backSpring.settled ? 1 : 0
     if (open) notified = false
-    const dt = lastTime ? Math.min(0.04, Math.max(0, (now - lastTime) / 1000)) : 1 / 60
+    // Exclude idle time, but let an active spring catch up after a slow GPU frame.
+    const elapsed = lastTime ? Math.max(0, (now - lastTime) / 1000) : 1 / 60
+    const dt = moving ? elapsed : Math.min(0.04, elapsed)
     lastTime = now
     const previous = [spring, backSpring].map(({ value, velocity }) => ({ value, velocity }))
     if (resolveMotion('full') !== 'full') {
@@ -122,9 +126,11 @@ export function createLiquidMenu(elements: Elements) {
       let next = sampleFields()
       waiting = next.some(({ sample: state, index, visible }, surface) => visible && state.pose.bodies[index] &&
         (!bindings[surface]?.prepared(state.a.bodies[index].shape) || !bindings[surface]?.prepared(state.b.bodies[index].shape)))
-      // Shapes are prepared at rest. An immediate cold click waits at its last
-      // complete field, keeping every visible layer together while maps warm.
-      if (waiting && (!spring.settled || !backSpring.settled)) {
+      // Give SVG displacement maps a brief warm-up. Never let a missing map
+      // hold the menu's hit area or text at its closed position indefinitely.
+      if (waiting && (!spring.settled || !backSpring.settled)) waitingSince ??= now
+      else waitingSince = undefined
+      if (waitingSince !== undefined && now - waitingSince < 200) {
         ;[spring, backSpring].forEach((motion, index) => {
           motion.value = previous[index].value
           motion.velocity = previous[index].velocity

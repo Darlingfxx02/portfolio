@@ -221,6 +221,26 @@ test('cold material maps hold the entire pose together, then motion resumes', ()
   assert.equal(f.body.pending(), false)
 })
 
+test('a late frame does not strand the dock menu behind its clip', () => {
+  const f = fixture({ ...layout, size: 44, placement: 'above' })
+  f.open(true)
+  f.tick()
+  f.body.frame(400)
+  assert.equal(f.menu.style.getPropertyValue('--menu-reveal'), '1')
+})
+
+test('missing displacement maps cannot keep the language options hidden', () => {
+  const f = fixture({ ...layout, size: 44, placement: 'above' })
+  f.ready(false)
+  f.open(true)
+  f.advance(600)
+  assert.equal(f.menu.style.getPropertyValue('--menu-reveal'), '1')
+  f.open(false)
+  f.advance(1800)
+  assert.equal(f.progress, 0)
+  assert.equal(f.events.filter((event) => event === 'glass:exited').length, 1)
+})
+
 test('a temporarily unmeasured panel retains its last valid field', () => {
   const f = fixture()
   const d = f.tint.getAttribute('d')

@@ -19,7 +19,7 @@ export function CvDownload({ backdropRef, glass }: {
       backdrop={<GlassBackdrop sourceRef={backdropRef} gutter={glassSamplingGutter(glass)} />}>
       <GlassLens className={styles.optics} radius="circle"
         optics={glass.shell} style={{ background: glassFill(glass.shell) }} aria-hidden="true" />
-      <a className={styles.trigger} href={href} download={filename}
+      <a data-lg-ignore="" className={styles.trigger} href={href} download={filename}
         aria-label={label} title={label}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

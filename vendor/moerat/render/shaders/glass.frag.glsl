@@ -374,7 +374,7 @@ vec3 bodyColor(vec2 p, Field f, float tabLift) {
   }
   float facing = dot(f.n, uLight);
   float exponent = mix(8.0, 1.5, uLighting.y);
-  float ambient = mix(0.10, 0.18, uLighting.y);
+  float ambient = mix(0.18, 0.30, uLighting.y);
   float direction = mix(ambient, 1.0, pow(abs(facing), exponent) * (facing < 0.0 ? 0.72 : 1.0));
   float diffuse = 0.04 + 0.96 * pow(abs(facing), max(1.0, exponent * 0.55));
   float stroke = clamp(0.5 + (f.d + 0.9) / uPixel, 0.0, 1.0);
@@ -382,8 +382,10 @@ vec3 bodyColor(vec2 p, Field f, float tabLift) {
   spec /= 1.0 + 0.5 * (1.0 - spec);
   float ramp = max(0.0, 1.0 - within / 4.5);
   float light = uLighting.x * (0.82 * spec + 0.072 * diffuse * ramp * ramp);
-  vec3 lit = mix(portfolioTone(seen), vec3(0.82), light);
-  return mix(lit, uTint.rgb, uTint.a);
+  // The tint filters the backdrop more strongly than the surface reflection.
+  // Keep the curved rim legible on black without lifting the whole face.
+  vec3 tinted = mix(portfolioTone(seen), uTint.rgb, uTint.a);
+  return mix(tinted, vec3(0.82), light * (1.0 - 0.6 * uTint.a));
 }
 
 #if defined(GLASS_PILLS) || defined(GLASS_BAR) || defined(GLASS_EXTENDED)
