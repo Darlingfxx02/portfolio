@@ -1,7 +1,7 @@
 import { polygonClip, shapePolygon, Spring } from '@glass-sdk/liquid-glass/core'
 import { resolveMotion, type GeometryAnimator, type LensFrame, type LensWaypoint } from '@glass-sdk/liquid-glass/dom'
 import { smooth } from './liquidFlow.ts'
-import { menuBodyPath, planMenu, sampleMenu, type MenuPlan } from './liquidMenuFlow.ts'
+import { menuBodyPath, menuKinematics, planMenu, sampleMenu, type MenuLayout, type MenuPlan } from './liquidMenuFlow.ts'
 
 type Elements = {
   root?: () => HTMLElement | null
@@ -13,6 +13,7 @@ type Elements = {
   blueTint: () => SVGRectElement | null
   back?: () => HTMLElement | null
 }
+type DrawMenu = (layout: MenuLayout, progress: number, back: number) => void
 type Binding = { prepared: (shape: LensWaypoint) => boolean }
 type Sample = ReturnType<typeof sampleMenu>
 const plans = new Map<string, MenuPlan>()
@@ -55,20 +56,22 @@ export function createLiquidMenu(elements: Elements) {
     return value
   }
 
-  function update(now: number) {
+  function update(now: number, draw?: DrawMenu) {
     if (lastFrame === now) return
     lastFrame = now
     const scene = elements.scene(), panel = elements.panel(), trigger = elements.trigger()
     if (!scene || !panel || !trigger) return
-    const rect = scene.getBoundingClientRect()
-    origin = { left: rect.left, top: rect.top }
+    if (!draw) {
+      const rect = scene.getBoundingClientRect()
+      origin = { left: rect.left, top: rect.top }
+    }
     const layout = { size: scene.offsetWidth, width: panel.offsetWidth, height: panel.offsetHeight, gap: 10,
       placement: scene.getAttribute('data-menu-placement') === 'above' ? 'above' as const : 'below' as const }
     // Ref attachment and CSS replacement can briefly expose an unmeasured
     // panel. Keep the last field until ResizeObserver provides its real box.
     if (!layout.size || !layout.width || !layout.height) { lastTime = now; return }
     const key = JSON.stringify(layout)
-    if (key !== layoutKey) {
+    if (!draw && key !== layoutKey) {
       layoutKey = key
       const prepare = (value: Parameters<typeof planMenu>[0]) => {
         const cacheKey = JSON.stringify(value)
@@ -87,7 +90,7 @@ export function createLiquidMenu(elements: Elements) {
         source.stops.flatMap((stop) => stop.bodies[index] ? [stop.bodies[index].shape] : [])
       paths = [[...shapes(plan, 0), ...shapes(backPlan, 0)], shapes(plan, 1), shapes(backPlan, 1)]
     }
-    if (!plan || !backPlan) return
+    if (!draw && (!plan || !backPlan)) return
     const open = scene.getAttribute('data-menu-open') === 'true'
     const showBack = scene.getAttribute('data-back-visible') === 'true'
     backSpring.target = showBack ? 1 : 0
@@ -115,46 +118,54 @@ export function createLiquidMenu(elements: Elements) {
         { sample: backSample, index: 1, plan: backPlan!, visible: backSpring.value > 0 },
       ]
     }
-    let next = sampleFields()
-    waiting = next.some(({ sample: state, index, visible }, surface) => visible && state.pose.bodies[index] &&
-      (!bindings[surface]?.prepared(state.a.bodies[index].shape) || !bindings[surface]?.prepared(state.b.bodies[index].shape)))
-    // Shapes are prepared at rest. An immediate cold click waits at its last
-    // complete field, keeping every visible layer together while maps warm.
-    if (waiting && (!spring.settled || !backSpring.settled)) {
-      ;[spring, backSpring].forEach((motion, index) => {
-        motion.value = previous[index].value
-        motion.velocity = previous[index].velocity
-      })
-      next = sampleFields()
+    if (!draw) {
+      let next = sampleFields()
+      waiting = next.some(({ sample: state, index, visible }, surface) => visible && state.pose.bodies[index] &&
+        (!bindings[surface]?.prepared(state.a.bodies[index].shape) || !bindings[surface]?.prepared(state.b.bodies[index].shape)))
+      // Shapes are prepared at rest. An immediate cold click waits at its last
+      // complete field, keeping every visible layer together while maps warm.
+      if (waiting && (!spring.settled || !backSpring.settled)) {
+        ;[spring, backSpring].forEach((motion, index) => {
+          motion.value = previous[index].value
+          motion.velocity = previous[index].velocity
+        })
+        next = sampleFields()
+      }
+      fields = next
     }
-    fields = next
     const menu = elements.menu(), root = elements.root?.(), back = elements.back?.()
     const tint = elements.tint(), blueTint = elements.blueTint()
     // Scrolling/content mutations wake the SDK even when both springs rest.
     // Reuse the exact contour; still refresh the viewport origin and check map
     // readiness above. A newly mounted menu must receive its paint immediately.
-    const paintState = [fields[1].sample, fields[2].sample, open, showBack, spring.settled,
-      scene, trigger, menu, root, back, tint, blueTint]
+    const paintState = [key, spring.value, backSpring.value, open, showBack, spring.settled,
+      scene, trigger, menu, root, back, tint, blueTint, draw]
     if (paintState.every((value, index) => value === painted[index])) return
     painted = paintState
-    const currentSample = fields[0].sample
+    draw?.(layout, spring.value, backSpring.value)
+    const horizontal = spring.value === 0 && backSpring.value > 0
+    const menuPose = draw ? menuKinematics(layout, spring.value) : fields[1].sample.pose
+    const backPose = draw ? menuKinematics({ size: layout.size, width: layout.size, height: layout.size,
+      gap: layout.gap, placement: 'left' }, backSpring.value) : fields[2].sample.pose
     // Reserve space with the same field that moves the arrow. Its visible
     // centre stays anchored while the language button flows back into it.
     // A separate CSS width transition used to drag both controls left first.
-    const arrowPanel = fields[2].sample.pose.panel
+    const arrowPanel = backPose.panel
     const backSpace = (layout.size / 2 - arrowPanel.left - arrowPanel.width / 2)
       * smooth(0, 0.2, backSpring.value)
-    if (root && style(root, '--back-space', `${backSpace.toFixed(3)}px`)) {
+    if (root && style(root, '--back-space', `${backSpace.toFixed(3)}px`) && !draw) {
       const positioned = scene.getBoundingClientRect()
       origin = { left: positioned.left, top: positioned.top }
     }
 
-    const d = fields.flatMap(({ sample: state, index, visible }) =>
-      visible && state.pose.bodies[index] ? [menuBodyPath(state.pose.bodies[index])] : []).join('')
-    const clip = `path("${d}")`
-    if (scene.style.clipPath !== clip) scene.style.clipPath = clip
-    attribute(tint, 'd', d)
-    const { head, pull } = currentSample.pose
+    if (!draw) {
+      const d = fields.flatMap(({ sample: state, index, visible }) =>
+        visible && state.pose.bodies[index] ? [menuBodyPath(state.pose.bodies[index])] : []).join('')
+      const clip = `path("${d}")`
+      if (scene.style.clipPath !== clip) scene.style.clipPath = clip
+      attribute(tint, 'd', d)
+    }
+    const { head, pull } = horizontal ? backPose : menuPose
     const centerY = head.top + head.height / 2
     // The neutral fill follows the entire liquid body; blue belongs only to
     // its moving head, so it never spills onto the detached menu above/below.
@@ -163,14 +174,13 @@ export function createLiquidMenu(elements: Elements) {
     attribute(blueTint, 'width', String(head.width))
     attribute(blueTint, 'height', String(head.height))
     attribute(blueTint, 'rx', String(head.width / 2))
-    const horizontal = fields[0].plan === backPlan
     style(trigger, 'translate', `${(horizontal ? head.left + head.width / 2 - layout.size / 2 : 1.5 * pull).toFixed(3)}px ${(centerY - layout.size / 2).toFixed(3)}px`)
     style(trigger, '--icon-scale', String(1 - 0.04 * pull))
     attribute(scene, 'data-liquid-menu-progress', spring.value.toFixed(4))
     attribute(scene, 'data-liquid-menu-state', spring.settled ? open ? 'open' : 'closed' : open ? 'opening' : 'closing')
     attribute(scene, 'data-liquid-back-progress', backSpring.value.toFixed(4))
     if (back) {
-      const live = fields[2].sample.pose.panel
+      const live = arrowPanel
       const reveal = smooth(0.47, 0.88, backSpring.value)
       style(back, 'translate', `${(live.left + live.width / 2 + layout.size / 2 + 10).toFixed(3)}px ${(live.top + live.height / 2 - layout.size / 2).toFixed(3)}px`)
       style(back, 'opacity', String(reveal))
@@ -178,7 +188,7 @@ export function createLiquidMenu(elements: Elements) {
       style(back, 'pointer-events', showBack && reveal > 0.85 ? 'auto' : 'none')
     }
     if (menu) {
-      const livePanel = fields[1].sample.pose.panel
+      const livePanel = menuPose.panel
       const reveal = smooth(0.47, 0.88, spring.value)
       const restingTop = layout.placement === 'above' ? -layout.gap - layout.height : layout.size + layout.gap
       const outline = shapePolygon(livePanel.width, livePanel.height, Math.min(24, livePanel.height / 2))
@@ -195,6 +205,12 @@ export function createLiquidMenu(elements: Elements) {
   }
 
   return {
+    // WebGL evaluates the same smooth union directly, without waiting for
+    // prepared SVG displacement maps or reading rounded progress from DOM.
+    frame(now: number, draw: DrawMenu) {
+      update(now, draw)
+      return !spring.settled || !backSpring.settled
+    },
     attach(index: 0 | 1 | 2, prepared: Binding['prepared']): GeometryAnimator {
       const binding = { prepared }
       bindings[index] = binding

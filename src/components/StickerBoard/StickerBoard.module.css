@@ -1,5 +1,5 @@
 /* Full-page overlay, pinned inside .page so stickers scroll with content.
-   Sits above page content but below the dock (z 100) and theme toggle. */
+   Sits above page content but below the dock and header controls. */
 .layer {
   position: absolute;
   inset: 0;

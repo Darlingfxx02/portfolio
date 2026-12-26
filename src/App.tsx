@@ -12,6 +12,7 @@ import { HomeGradient } from '@/components/HomeGradient/HomeGradient'
 import { UsageHeatmap } from '@/components/UsageHeatmap/UsageHeatmap'
 import { Experience } from '@/components/Experience/Experience'
 import { WorkTools } from '@/components/WorkTools/WorkTools'
+import { GlassProvider } from '@/components/PortfolioHeader/GlassProvider'
 import { PortfolioHeader } from '@/components/PortfolioHeader/PortfolioHeader'
 import { HomeCases } from '@/components/PortfolioTabs/HomeCases'
 import type { PortfolioTab } from '@/components/PortfolioTabs/PortfolioTabs'
@@ -223,8 +224,7 @@ function App() {
       {onCv ? (
         <Cv />
       ) : (
-        <>
-          {(hasSky || casePalette) && <HomeGradient showColor={onHome || Boolean(casePalette)} palette={casePalette} />}
+        <GlassProvider>
           <PortfolioHeader
             backdropRef={glassSourceRef}
             glassController={glassController}
@@ -239,6 +239,7 @@ function App() {
             onTabChange={selectTab}
           />
           <div ref={glassSourceRef} className={casePalette ? styles.caseScene : undefined}>
+            {(hasSky || casePalette) && <HomeGradient showColor={Boolean(casePalette)} palette={casePalette} />}
             {onCase ? (
               <CaseView />
             ) : (
@@ -280,7 +281,7 @@ function App() {
             onContact={showContact}
           />
           {!onCase && <ScrollBar />}
-        </>
+        </GlassProvider>
       )}
       <AnalyticsConsent />
     </>

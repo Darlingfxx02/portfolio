@@ -1,0 +1,52 @@
+.scene {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  overflow: clip;
+  background: transparent;
+  box-shadow: var(--shadow-glass);
+  --lg-foreground: var(--control-text-strong);
+}
+
+.optics,
+.trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.optics { pointer-events: none; }
+
+.trigger {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--control-text-strong);
+}
+
+.trigger svg {
+  transition: transform 180ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .trigger:hover svg { transform: translateY(1px); }
+}
+
+.trigger:active svg { transform: scale(0.94); }
+
+.trigger:focus-visible {
+  outline: 2px solid var(--text-mid);
+  outline-offset: -6px;
+}
+
+@media (max-width: 720px) {
+  .scene { width: 44px; height: 44px; }
+  .trigger svg { width: 22px; height: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger:is(:hover, :active) svg { transform: none; transition: none; }
+}

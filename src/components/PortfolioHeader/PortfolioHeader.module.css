@@ -15,14 +15,14 @@
 }
 
 .language,
-.theme {
+.cv {
   position: absolute;
   top: 14px;
   pointer-events: auto;
 }
 
 .language { left: 28px; }
-.theme { right: 28px; }
+.cv { right: 28px; }
 
 .caseTitle {
   padding: 13px 20px;
@@ -69,6 +69,18 @@
   pointer-events: none;
 }
 
+/* The mirror's transform positions the document at scroll zero. Let the
+   compositor translate it with the page, including between JS paints. */
+@keyframes followPage {
+  from { translate: 0 0; }
+  to { translate: 0 var(--glass-scroll-end); }
+}
+
+.mirror[data-scroll-timeline] {
+  animation: followPage linear both;
+  animation-timeline: scroll(root y);
+}
+
 .opticalInput {
   position: absolute;
   inset: 0;
@@ -104,18 +116,6 @@
   border-radius: 999px;
   background-color: var(--glass-fill, transparent);
   pointer-events: none;
-}
-
-:global(:root[data-theme='light']) .nav {
-  /* The scene already clips the capsule. A second clip isolates the white
-     shell fill, preventing the indicator from blending with the glass below. */
-  clip-path: none !important;
-}
-
-:global(:root[data-theme='light']) .indicator {
-  /* Keep the fill's lightness and the glass backdrop's hue/saturation.
-     Neutral glass resolves to the page colour; coloured glass stays tinted. */
-  mix-blend-mode: luminosity;
 }
 
 .tabTrack {
@@ -193,12 +193,12 @@
   }
 
   .language,
-  .theme {
+  .cv {
     top: 10px;
   }
 
   .language { left: 12px; }
-  .theme { right: 12px; }
+  .cv { right: 12px; }
 
   .scene {
     max-width: 100%;

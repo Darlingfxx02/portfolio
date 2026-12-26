@@ -1,14 +1,9 @@
 import { useEffect, useRef } from 'react'
-import {
-  DownloadSimple,
-  Moon,
-  Sun,
-} from '@phosphor-icons/react'
+import { DownloadSimple } from '@phosphor-icons/react'
 import { cv } from '@/data/cv'
 import { experience, formatExperienceDate, type ExperienceItem } from '@/data/experience'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher/LanguageSwitcher'
 import { useLang, t } from '@/lib/i18n'
-import { useTheme } from '@/lib/theme'
 import styles from './Cv.module.css'
 
 const CV_LABELS = {
@@ -31,7 +26,6 @@ const entryTags = (category: string) =>
 
 export function Cv() {
   const { lang } = useLang()
-  const { theme, toggleTheme } = useTheme()
   const prevTitle = useRef('')
   const employment = experience.filter(
     (item) => item.kind === 'employment' && !item.parentId,
@@ -204,29 +198,9 @@ export function Cv() {
   }
 
   return (
-    <main className={styles.page} data-theme={theme}>
+    <main className={styles.page}>
       <div className={styles.toolbar}>
         <LanguageSwitcher variant="surface" />
-        <button
-          type="button"
-          className={styles.themeToggle}
-          onClick={toggleTheme}
-          aria-label={
-            theme === 'dark'
-              ? lang === 'ru'
-                ? 'Включить светлую тему'
-                : 'Switch to light theme'
-              : lang === 'ru'
-                ? 'Включить тёмную тему'
-                : 'Switch to dark theme'
-          }
-        >
-          {theme === 'dark' ? (
-            <Sun size={17} weight="bold" aria-hidden="true" />
-          ) : (
-            <Moon size={17} weight="bold" aria-hidden="true" />
-          )}
-        </button>
         <button type="button" className={styles.download} onClick={onDownload}>
           <DownloadSimple size={17} weight="bold" />
           {t(CV_LABELS.download, lang)}
@@ -288,15 +262,9 @@ export function Cv() {
           <aside className={styles.sidebar}>
             <div className={styles.portraitFrame}>
               <img
-                className={`${styles.portrait} ${styles.portraitLight}`}
-                src="/cv/portrait-light.png"
-                alt={t(cv.name, lang)}
-              />
-              <img
                 className={`${styles.portrait} ${styles.portraitDark}`}
                 src="/cv/portrait-dark.png"
-                alt=""
-                aria-hidden="true"
+                alt={t(cv.name, lang)}
               />
               <img
                 className={`${styles.portrait} ${styles.portraitPrint}`}

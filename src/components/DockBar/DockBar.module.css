@@ -110,7 +110,7 @@
 }
 
 /* ── Dock pill ─────────────────────────────────────── */
-/* Desktop keeps the CTA centered; mobile includes the language/theme group. */
+/* Desktop keeps the CTA centered; mobile includes language and CV controls. */
 .dock {
   position: relative;
   display: inline-flex;

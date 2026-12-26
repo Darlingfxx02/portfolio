@@ -20,11 +20,6 @@
   pointer-events: none;
 }
 
-:global(:root[data-theme='light']) .section {
-  --footer-glow-strength: 0.14;
-  --footer-wordmark-opacity: 0.22;
-}
-
 .frame {
   overflow: clip;
 }

@@ -9,12 +9,24 @@
 }
 
 .scene {
+  position: relative;
   width: var(--control-size);
   height: var(--control-size);
   margin-left: auto;
   /* The optical animator extends this circle to the moving menu outline. */
   clip-path: circle(50% at 50% 50%);
   background: transparent;
+}
+
+/* The worker shades the exact union, including the moving neck and fill.
+   Its transparent canvas may extend beyond the button during the split. */
+.scene[data-lg-surface] {
+  clip-path: none;
+}
+
+.scene:not(:global(.lg-scene), [data-lg-entered]) {
+  border-radius: 50%;
+  background: var(--menu-fill);
 }
 
 .trigger,

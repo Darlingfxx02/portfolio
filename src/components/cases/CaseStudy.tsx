@@ -10,14 +10,14 @@ const overviewEntries = [
   { id: 'delivery', Icon: CalendarBlank },
 ] as const
 
-type Statement = { lead: string; body: string }
+type Statement = { lead: ReactNode; body: ReactNode }
 type OutlineEntry = { id: string; nav: string }
 
 export type CaseStudyAsset = { src: string; width: number; height: number }
 
 export type CaseStudyCopy = {
-  title: string
-  intro: string
+  title: ReactNode
+  intro: ReactNode
   overview: Record<(typeof overviewEntries)[number]['id'], { label: string; value: string }>
   heroAlt: string
   context: Statement
@@ -34,15 +34,30 @@ type CaseStudyChapter = OutlineEntry & Statement & {
 
 type NextCase = { href: string; name: string; advanceOnScroll?: boolean }
 
-export function CaseStudy({ id, name, copy, hero, chapters, nextCase }: {
+// A shorter edition can reuse the original illustrations by chapter ID.
+export type CaseStudyEdition = {
+  story?: Pick<CaseStudyCopy, 'title' | 'intro' | 'context'> & { chapters: CaseStudyChapter[] }
+  nextCase?: NextCase
+}
+
+export function CaseStudy({ id, name, copy, hero, heroContent, chapters: original, story, nextCase }: {
   id: string
   name: string
   copy: CaseStudyCopy
   hero: CaseStudyAsset
+  heroContent?: ReactNode
   chapters: CaseStudyChapter[]
+  story?: CaseStudyEdition['story']
   nextCase: NextCase
 }) {
   const mainRef = useRef<HTMLElement>(null)
+  const { title, intro, context } = story ?? copy
+  const chapters = story?.chapters.map((chapter) => ({
+    ...chapter,
+    content: chapter.content === undefined
+      ? original.find(({ id }) => id === chapter.id)?.content
+      : chapter.content,
+  })) ?? original
   const overviewId = `${id}-overview`
   const outline = [
     { id: overviewId, nav: copy.overviewLabel },
@@ -55,8 +70,8 @@ export function CaseStudy({ id, name, copy, hero, chapters, nextCase }: {
         <header id={overviewId} className={styles.intro}>
           <p className={styles.identity}>{name}</p>
           <div className={styles.copy}>
-            <h1 id={`${overviewId}-title`} tabIndex={-1}>{copy.title}</h1>{' '}
-            <p>{copy.intro}</p>
+            <h1 id={`${overviewId}-title`} tabIndex={-1}>{title}</h1>{' '}
+            <p>{intro}</p>
           </div>
 
           <dl className={styles.overview}>
@@ -76,14 +91,14 @@ export function CaseStudy({ id, name, copy, hero, chapters, nextCase }: {
         </header>
 
         <figure className={styles.hero}>
-          <CaseStudyImage asset={hero} alt={copy.heroAlt} eager />
+          {heroContent ?? <CaseStudyImage asset={hero} alt={copy.heroAlt} eager />}
         </figure>
 
         <div className={styles.story}>
           <ChapterNavigation label={copy.contents} entries={outline} mainRef={mainRef} />
           <div>
             <div className={styles.context}>
-              <CaseStatement {...copy.context} />
+              <CaseStatement {...context} />
             </div>
             {chapters.map((chapter) => {
               const sectionId = `${id}-${chapter.id}`
@@ -209,7 +224,7 @@ export function CaseStudyEvidence({ asset, alt, caption, detail }: {
   asset: CaseStudyAsset
   alt: string
   caption: string
-  detail: string
+  detail: ReactNode
 }) {
   return (
     <figure className={styles.evidence}>
@@ -219,7 +234,7 @@ export function CaseStudyEvidence({ asset, alt, caption, detail }: {
   )
 }
 
-export function CaseStudyCaption({ caption, detail }: { caption: string; detail: string }) {
+export function CaseStudyCaption({ caption, detail }: { caption: string; detail: ReactNode }) {
   return (
     <figcaption className={styles.evidenceCaption}>
       <span>{caption}</span>

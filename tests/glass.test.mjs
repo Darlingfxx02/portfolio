@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { GLASS_DEFAULTS, normalizeGlassSettings, glassFill, glassSamplingGutter } from '../src/lib/glass/glassSettings.ts'
 
 const opticsUrl = new URL('./dom/optics.js', import.meta.resolve('@glass-sdk/liquid-glass/dom'))
-const { readOptics, mapOptics, refractionMarkup, opticalToneMarkup } = await import(opticsUrl)
+const { readOptics, mapOptics, dispersionStages, refractionMarkup, opticalToneMarkup } = await import(opticsUrl)
 
 function surface(settings) {
   let attribute = settings === null ? null : JSON.stringify(settings)
@@ -79,6 +79,42 @@ test('zero dispersion uses one background sample; dispersion separates real RGB 
   assert.match(split, /in2="lensgreenSample" operator="in" result="lensrefracted"/)
   const off = refractionMarkup('lens', 'background', 0, { optics: { dispersion: 1 } })
   assert.equal((off.match(/scale="0"/g) ?? []).length, 3)
+})
+
+test('the original shell and selected tab retain their tint, blur and RGB refraction', () => {
+  const { shell, indicator } = GLASS_DEFAULTS
+  assert.equal(glassFill(shell), 'rgb(20 20 22 / 0.56)')
+  assert.equal(glassFill(indicator), 'rgb(90 90 92 / 0.32)')
+  assert.deepEqual([shell.frost, shell.dispersion, indicator.frost, indicator.dispersion], [1.25, 0.04, 0.5, 0.02])
+})
+
+test('stacked lenses keep all RGB samples and compose the parent before the child', () => {
+  const shell = surface(GLASS_DEFAULTS.shell)
+  const indicator = surface(GLASS_DEFAULTS.indicator)
+  shell.element.contains = element => element === indicator.element
+  const stages = dispersionStages([[shell], [indicator]])
+  assert.deepEqual(stages, [[[shell]], [[indicator]]])
+  const scales = stages.map(([[item]]) => {
+    const markup = refractionMarkup('lens', 'SourceGraphic', item.options.optics.refraction * 100, item.options)
+    return Array.from(markup.matchAll(/scale="([^"]+)"/g), match => +Number(match[1]).toFixed(3))
+  })
+  assert.deepEqual(scales, [[44.264, 44, 43.736], [16.048, 16, 15.952]])
+})
+
+test('siblings, joined shapes, unconfigured materials and zero dispersion keep the shared graph', () => {
+  const parent = surface(GLASS_DEFAULTS.shell)
+  const child = surface(GLASS_DEFAULTS.indicator)
+  const sibling = surface(GLASS_DEFAULTS.shell)
+  const mono = surface({ ...GLASS_DEFAULTS.indicator, dispersion: 0 })
+  parent.element.contains = element => element !== sibling.element
+  for (const groups of [
+    [[parent]], [[parent], [sibling]], [[parent, sibling], [child]],
+    [[parent], [mono]], [[parent], [surface(null)]], [[parent], [child], [sibling]],
+  ]) {
+    const stages = dispersionStages(groups)
+    assert.equal(stages.length, 1)
+    assert.equal(stages[0], groups)
+  }
 })
 
 test('neutral optical tone has no built-in grey lift and never changes alpha', () => {

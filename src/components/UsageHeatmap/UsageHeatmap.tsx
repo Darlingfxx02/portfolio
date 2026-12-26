@@ -405,6 +405,7 @@ export function UsageHeatmap() {
       <div
         className={styles.scroll}
         ref={scrollRef}
+        data-glass-scroll=""
         onScroll={(e) => {
           const el = e.currentTarget
           const max = el.scrollWidth - el.clientWidth

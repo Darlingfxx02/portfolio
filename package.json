@@ -24,6 +24,7 @@
     "lint:figma-plugin": "eslint figma-plugin/src figma-plugin/scripts figma-plugin/vite.config.ts --max-warnings=0"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
     "@glass-sdk/liquid-glass": "~0.0.2",
     "@modelcontextprotocol/sdk": "1.30.0",
     "@phosphor-icons/react": "^2.1.10",

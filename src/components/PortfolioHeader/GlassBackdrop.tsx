@@ -28,10 +28,13 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
     if (!source || !content || !mirror) return
 
     const frames = backdropFrameQueue(window)
+    const scrollRoot = CSS.supports('animation-timeline: scroll(root y)') ? document.scrollingElement : null
+    mirror.toggleAttribute('data-scroll-timeline', !!scrollRoot)
     let disposed = false
     let dirty = true
     let media: MediaCopy[] = []
     const copies = new Map<Element, HTMLElement>()
+    const scrollers = new Map<HTMLElement, HTMLElement>()
     const textCopies = new Map<Node, Node>()
     const animated = new Set<Element>()
 
@@ -40,6 +43,7 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
       const originals = [source, ...source.querySelectorAll<HTMLElement>('*')]
       const duplicates = [clone, ...clone.querySelectorAll<HTMLElement>('*')]
       copies.clear()
+      scrollers.clear()
       textCopies.clear()
       animated.clear()
       media = []
@@ -55,6 +59,9 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
         duplicate.removeAttribute('form')
         if (original instanceof HTMLVideoElement || original instanceof HTMLCanvasElement) {
           const canvas = document.createElement('canvas')
+          // Keep the responsive CSS sizing of the original. Pinning the used
+          // width here changes fit-content and goes stale outside the band.
+          canvas.toggleAttribute('data-glass-video', original instanceof HTMLVideoElement)
           canvas.className = duplicate.className
           canvas.style.cssText = duplicate.style.cssText
           // Canvas replaces native video, which WebKit doesn't reliably feed
@@ -72,6 +79,7 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
           duplicate.replaceChildren()
           duplicate.remove()
         }
+        if (original.hasAttribute('data-glass-scroll')) scrollers.set(original, duplicate)
         copies.set(original, duplicate)
       })
       clone.inert = true
@@ -90,9 +98,18 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
       const origin = reads.rect(source)
       const band = reads.rect(content)
       const mirrorWidth = `${origin.width}px`
-      const transform = `translate3d(${origin.left - band.left}px, ${origin.top - band.top}px, 0)`
+      const scrollEnd = scrollRoot ? `${scrollRoot.clientHeight - scrollRoot.scrollHeight}px` : ''
+      const top = origin.top - band.top + (scrollRoot ? window.scrollY : 0)
+      const transform = `translate3d(${origin.left - band.left}px, ${top}px, 0)`
       const writes: (() => void)[] = []
       let live = false
+
+      // cloneNode omits scroll positions. Preserve the recent weeks that
+      // actually sit under the lens on a narrow activity grid.
+      for (const [original, duplicate] of scrollers) {
+        const x = original.scrollLeft
+        if (clone || x !== duplicate.scrollLeft) writes.push(() => { duplicate.scrollLeft = x })
+      }
 
       // Pause duplicate CSS animations and copy their current presentation.
       // This keeps a moving carousel in phase with the source page.
@@ -122,20 +139,17 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
         const computed = reads.style(item.source)
         if (computed.visibility === 'hidden') continue
         const video = item.source instanceof HTMLVideoElement ? item.source : null
+        // A seek can expose the new time before the new video frame exists.
+        // Keep the last valid pixels until the decoder catches up.
+        if (video && (video.seeking || (video.readyState < 2 && item.lastTime >= 0))) continue
         const playingFrame = !!video && video.readyState >= 2
         const image = video && !playingFrame ? item.poster : item.source
         if (!image || (image instanceof HTMLImageElement && !image.naturalWidth)) continue
-        live ||= !video || (playingFrame && !video.paused)
+        live ||= video ? playingFrame && !video.paused : !item.source.hasAttribute('data-glass-frames')
         const pixelRatio = Math.min(window.devicePixelRatio || 1, 2, 1536 / Math.max(rect.width, rect.height))
         const width = Math.max(1, Math.round(rect.width * pixelRatio))
         const height = Math.max(1, Math.round(rect.height * pixelRatio))
         const resized = item.canvas.width !== width || item.canvas.height !== height
-        const display = computed.display, cssWidth = computed.width, cssHeight = computed.height
-        writes.push(() => {
-          if (item.canvas.style.display !== display) item.canvas.style.display = display
-          if (item.canvas.style.width !== cssWidth) item.canvas.style.width = cssWidth
-          if (item.canvas.style.height !== cssHeight) item.canvas.style.height = cssHeight
-        })
         const time = playingFrame ? video!.currentTime : -2
         if (video && !resized && item.lastTime === time) continue
         const context = item.canvas.getContext('2d')
@@ -156,7 +170,9 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
             item.canvas.width = width
             item.canvas.height = height
           }
-          context.clearRect(0, 0, width, height)
+          // Replace the entire frame, including alpha in the portrait video.
+          // Clearing first would erase the previous image if decoding stalls.
+          context.globalCompositeOperation = 'copy'
           context.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight)
           item.lastTime = time
         })
@@ -165,6 +181,9 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
         if (disposed) return
         if (clone) mirror.replaceChildren(clone)
         if (mirror.style.width !== mirrorWidth) mirror.style.width = mirrorWidth
+        if (scrollRoot && mirror.style.getPropertyValue('--glass-scroll-end') !== scrollEnd) {
+          mirror.style.setProperty('--glass-scroll-end', scrollEnd)
+        }
         if (mirror.style.transform !== transform) mirror.style.transform = transform
         for (const write of writes) write()
         if (live) schedule()
@@ -200,11 +219,20 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
     const resizeObserver = new ResizeObserver(schedule)
     resizeObserver.observe(source)
     resizeObserver.observe(content)
+    if (scrollRoot) resizeObserver.observe(document.body)
     window.addEventListener('scroll', schedule, { capture: true, passive: true })
     window.addEventListener('resize', schedule, { passive: true })
     source.addEventListener('load', schedule, true)
-    const mediaEvents = ['playing', 'loadeddata', 'seeked', 'timeupdate', 'pause']
-    for (const event of mediaEvents) source.addEventListener(event, schedule, true)
+    source.addEventListener('glass:frame', schedule, true)
+    const refreshVideo = (event: Event) => {
+      // A decoded frame can replace an empty sample at the same currentTime.
+      const item = media.find(({ source }) => source === event.target)
+      if (item) item.lastTime = -1
+      schedule()
+    }
+    const mediaEvents = ['playing', 'loadeddata', 'seeked', 'pause']
+    for (const event of mediaEvents) source.addEventListener(event, refreshVideo, true)
+    source.addEventListener('timeupdate', schedule, true)
     schedule()
     return () => {
       disposed = true
@@ -214,7 +242,9 @@ export function GlassBackdrop({ sourceRef, gutter = 64 }: {
       window.removeEventListener('scroll', schedule, true)
       window.removeEventListener('resize', schedule)
       source.removeEventListener('load', schedule, true)
-      for (const event of mediaEvents) source.removeEventListener(event, schedule, true)
+      source.removeEventListener('glass:frame', schedule, true)
+      for (const event of mediaEvents) source.removeEventListener(event, refreshVideo, true)
+      source.removeEventListener('timeupdate', schedule, true)
       mirror.replaceChildren()
     }
   }, [sourceRef])

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { zindaCase, zindaChapterIds, type ZindaChapterId } from '@/data/zindaCase'
 import { useLang } from '@/lib/i18n'
-import { CaseStudy, CaseStudyCaption, CaseStudyEvidence, CaseStudyImage } from './CaseStudy'
+import { CaseStudy, CaseStudyCaption, CaseStudyEvidence, CaseStudyImage, type CaseStudyEdition } from './CaseStudy'
 import styles from './CaseStudy.module.css'
 
 const media = {
@@ -26,7 +26,7 @@ const media = {
   ],
 }
 
-export function CaseZinda() {
+export function CaseZinda({ story, nextCase }: CaseStudyEdition = {}) {
   const { lang } = useLang()
   const copy = zindaCase[lang]
   const journeyImage = `/zinda/figma-case/journey-diagram-${lang}`
@@ -77,9 +77,10 @@ export function CaseZinda() {
       id="zinda"
       name="Zinda Bank"
       copy={copy}
+      story={story}
       hero={media.hero}
       chapters={zindaChapterIds.map((id) => ({ id, ...copy.chapters[id], content: chapterContent[id] }))}
-      nextCase={{ href: '#case/uxart', name: 'UXART' }}
+      nextCase={nextCase ?? { href: '#case/uxart', name: 'UXART' }}
     />
   )
 }

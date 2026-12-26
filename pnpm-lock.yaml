@@ -6,16 +6,19 @@ settings:
 
 patchedDependencies:
   '@glass-sdk/liquid-glass@0.0.2':
-    hash: 59ef32a31dd40693fdf00c7db025fdc5272be8b3799e241488270088dab91286
+    hash: 92d85a2263254dbf6d83afbe90e6b53be1291d332c1ecef71c1238fae24ee04d
     path: patches/@glass-sdk__liquid-glass@0.0.2.patch
 
 importers:
 
   .:
     dependencies:
+      '@base-ui/react':
+        specifier: 1.9.0
+        version: 1.9.0(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@glass-sdk/liquid-glass':
         specifier: ~0.0.2
-        version: 0.0.2(patch_hash=59ef32a31dd40693fdf00c7db025fdc5272be8b3799e241488270088dab91286)(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.186.1)
+        version: 0.0.2(patch_hash=92d85a2263254dbf6d83afbe90e6b53be1291d332c1ecef71c1238fae24ee04d)(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.186.1)
       '@modelcontextprotocol/sdk':
         specifier: 1.30.0
         version: 1.30.0(zod@4.5.4)
@@ -1761,7 +1764,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@glass-sdk/liquid-glass@0.0.2(patch_hash=59ef32a31dd40693fdf00c7db025fdc5272be8b3799e241488270088dab91286)(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.186.1)':
+  '@glass-sdk/liquid-glass@0.0.2(patch_hash=92d85a2263254dbf6d83afbe90e6b53be1291d332c1ecef71c1238fae24ee04d)(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.186.1)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@lisse/core': 0.7.3

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { uxartCase, uxartChapterIds } from '@/data/uxartCase'
 import { useLang } from '@/lib/i18n'
-import { CaseStudy, CaseStudyCaption, CaseStudyEvidence, CaseStudyImage } from './CaseStudy'
+import { CaseStudy, CaseStudyCaption, CaseStudyEvidence, CaseStudyImage, type CaseStudyEdition } from './CaseStudy'
 import styles from './CaseStudy.module.css'
 
 const media = {
@@ -16,7 +16,7 @@ const media = {
   news: { src: '/uxart/bani-final-news.avif', width: 3816, height: 984 },
 }
 
-export function CaseUxart() {
+export function CaseUxart({ story, nextCase }: CaseStudyEdition = {}) {
   const { lang } = useLang()
   const copy = uxartCase[lang]
   const chapterContent: Partial<Record<(typeof uxartChapterIds)[number], ReactNode>> = {
@@ -57,9 +57,10 @@ export function CaseUxart() {
       id="uxart"
       name="UXART"
       copy={copy}
+      story={story}
       hero={media.hero}
       chapters={uxartChapterIds.map((id) => ({ id, ...copy.chapters[id], content: chapterContent[id] }))}
-      nextCase={{ href: '#case/zinda', name: 'Zinda Bank', advanceOnScroll: true }}
+      nextCase={nextCase ?? { href: '#case/zinda', name: 'Zinda Bank', advanceOnScroll: true }}
     />
   )
 }

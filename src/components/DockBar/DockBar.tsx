@@ -4,7 +4,7 @@ import { useLang } from '@/lib/i18n'
 import { trackEvent } from '@/lib/analytics'
 import type { GlassSettings } from '@/lib/glass/glassSettings'
 import { LanguageMenu } from '@/components/PortfolioHeader/LanguageMenu'
-import { ThemeToggle } from '@/components/PortfolioHeader/ThemeToggle'
+import { CvDownload } from '@/components/PortfolioHeader/CvDownload'
 import { AnimatedTabLabel } from '@/components/PortfolioHeader/AnimatedTabLabel'
 import styles from './DockBar.module.css'
 
@@ -101,7 +101,7 @@ export function DockBar({
           </span>
         </button>
         {showControls && <div className={styles.control}>
-          <ThemeToggle backdropRef={backdropRef} glass={glass} />
+          <CvDownload backdropRef={backdropRef} glass={glass} />
         </div>}
       </div>
     </div>

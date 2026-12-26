@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useTheme } from '@/lib/theme'
+import { useEffect, useState } from 'react'
 import { GLASS_DEFAULTS, normalizeGlassSettings, type GlassSettings } from './glassSettings'
 
 const storageKey = 'portfolio:glass:v1'
@@ -15,16 +14,11 @@ function loadSettings(tuning: boolean): GlassSettings {
 }
 
 export function useGlassSettings() {
-  const { theme } = useTheme()
   const tuning = import.meta.env.DEV && new URLSearchParams(window.location.search).has('glass')
   const [preview, setPreview] = useState(() => loadSettings(tuning))
   // Experimental panel values belong to the tuning view; the normal portfolio
   // always shows the maintained defaults, including after a hot update.
-  const base = tuning ? preview : GLASS_DEFAULTS
-  const settings = useMemo(() => theme === 'dark' ? base : {
-    shell: { ...base.shell, fillColor: '#ffffff', fillOpacity: 0.85, frost: 6, brightness: 1, shadowLift: 0 },
-    indicator: { ...base.indicator, fillColor: '#f5f5f5', fillOpacity: 1, brightness: 1, shadowLift: 0 },
-  }, [base, theme])
+  const settings = tuning ? preview : GLASS_DEFAULTS
 
   useEffect(() => {
     if (!tuning) return

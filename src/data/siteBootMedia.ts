@@ -93,7 +93,6 @@ export const siteBootImageSources = [
 
   '/cv/icon-briefcase.svg',
   '/cv/icon-location.svg',
-  '/cv/portrait-light.png',
   '/cv/portrait-dark.png',
   '/cv/portrait-print-v2.png',
 ]

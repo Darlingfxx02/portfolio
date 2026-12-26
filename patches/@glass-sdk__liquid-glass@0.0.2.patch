@@ -111,10 +111,10 @@ index 95b3b9d187139cb8efd291e9f46fab923e0210e7..ac58d57abccb4c7340c215225cd54ce5
  			let s = n / 32, c = i + a * s + o * s * s, l = t(r) ? .9 : .8;
 diff --git a/dist/dom/optics.js b/dist/dom/optics.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..c6f341020ad97212e4c44d20311469462ad6ba7f
+index 0000000000000000000000000000000000000000..265a193708590ef7f49f2547181cde3bd6c15381
 --- /dev/null
 +++ b/dist/dom/optics.js
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,70 @@
 +// Local Figma-style optical controls. Applied per surface, before compositing.
 +// data-glass-optics is a JSON object; an absent attribute retains SDK defaults.
 +const clamp = (value, fallback, min, max) => Number.isFinite(value)
@@ -145,6 +145,20 @@ index 0000000000000000000000000000000000000000..c6f341020ad97212e4c44d2031146946
 +  return o ? { depth: o.depth, lightAngle: o.lightAngle,
 +    lightIntensity: o.lightIntensity, splay: o.splay } : undefined;
 +}
++// A nested RGB lens can otherwise evaluate the whole outer filter for
++// each of its channels. Chain the two filters so that the child samples
++// the already-composited parent through SourceGraphic. Keep joined shapes
++// and overlapping siblings in the SDK's shared compositing graph.
++export function dispersionStages(groups) {
++  if (groups.length === 2 && groups.every(group => group.length === 1)) {
++    const [[outer], [inner]] = groups;
++    if (outer.options.optics?.dispersion && inner.options.optics?.dispersion
++        && outer.element.contains(inner.element)) {
++      return [[groups[0]], [groups[1]]];
++    }
++  }
++  return [groups];
++}
 +export function refractionMarkup(p, input, scale, options) {
 +  const dispersion = options.optics?.dispersion ?? 0;
 +  const displace = (factor, result) => `<feDisplacementMap in="${input}" in2="${p}field" scale="${scale * factor}" xChannelSelector="R" yChannelSelector="G" result="${result}"/>`;
@@ -172,11 +186,11 @@ index 0000000000000000000000000000000000000000..c6f341020ad97212e4c44d2031146946
 +    + `</feComponentTransfer><feColorMatrix in="${p}opticalTone" type="saturate" values="${o.saturation}" result="${p}color"/>`;
 +}
 diff --git a/dist/dom.js b/dist/dom.js
-index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074daf2b91d69 100644
+index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..246e86dc1f07228638263b5d6afc78aab886b994 100644
 --- a/dist/dom.js
 +++ b/dist/dom.js
 @@ -1,3 +1,5 @@
-+import { readOptics, mapOptics, refractionMarkup } from "./dom/optics.js";
++import { readOptics, mapOptics, refractionMarkup, dispersionStages } from "./dom/optics.js";
 +import { commitCurrentMaterialMaps } from "./dom/map-commit.js";
  import { cornerOptions as e, shapeClip as t, shapePolygon as n } from "./core/shape.js";
  import { polygonClip as r } from "./core/concentric.js";
@@ -251,7 +265,34 @@ index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074da
  				let oe = `${y}color`, se = `${y}overlay`, N = Oe(v);
  				if (N) {
  					let e = ke(y, v, N);
-@@ -338,7 +352,8 @@ function R(o, s = {}) {
+@@ -298,15 +312,18 @@ function R(o, s = {}) {
+ 				regions: G.regions()
+ 			} : void 0);
+ 		} else if (l.length) {
+-			let a = Ie(D);
+-			if (f) {
+-				let n = h(a), r = n + q, i = m(e * j, t * j, r * j), o = n ? Math.max(0, Math.min(1, (r * i - q) / n)) : 1;
+-				o < 1 && (a = a.replace(/(<fe(?:GaussianBlur|DisplacementMap)\b[^>]*?\s(?:stdDeviation|scale)=")([^"]+)(")/g, (e, t, n, r) => t + n.split(" ").map((e) => Number(e) * o).join(" ") + r));
+-				let s = le(a, e, t, G.regions()), c = n * o + q > oe(e, t), l = Math.min(c ? 2 * s : s, g(e * j, t * j) / j, c ? Infinity : oe(e, t, .85)) - q;
+-				l > n * o && (a = ce(a, Math.floor(l), e, t, c));
++			const stages = dispersionStages(D);
++			for (const [index, groups] of stages.entries()) {
++				let a = Ie(groups);
++				if (f) {
++					let n = h(a), r = n + q, i = m(e * j, t * j, r * j), o = n ? Math.max(0, Math.min(1, (r * i - q) / n)) : 1;
++					o < 1 && (a = a.replace(/(<fe(?:GaussianBlur|DisplacementMap)\b[^>]*?\s(?:stdDeviation|scale)=")([^"]+)(")/g, (e, t, n, r) => t + n.split(" ").map((e) => Number(e) * o).join(" ") + r));
++					let s = le(a, e, t, G.regions()), c = n * o + q > oe(e, t), l = Math.min(c ? 2 * s : s, g(e * j, t * j) / j, c ? Infinity : oe(e, t, .85)) - q;
++					l > n * o && (a = ce(a, Math.floor(l), e, t, c));
++				}
++				let o = index === 0 && stages.length === 2 ? `${n}-outer` : `${n}-scene`;
++				r.push(`<filter id="${o}" x="${F.x / e}" y="${F.y / t}" width="${F.width / e}" height="${F.height / t}" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${a}</filter>`), i.push(o);
+ 			}
+-			let o = `${n}-scene`;
+-			r.push(`<filter id="${o}" x="${F.x / e}" y="${F.y / t}" width="${F.width / e}" height="${F.height / t}" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${a}</filter>`), i.push(o);
+ 		}
+ 		let L = /* @__PURE__ */ new Map(), Le = /* @__PURE__ */ new Map(), Re = pt(), R = new Map(Re.map((e, t) => [e, t]));
+ 		J || Re.forEach((e) => {
+@@ -338,7 +355,8 @@ function R(o, s = {}) {
  			if (e.preparing.delete(r), !B && H.has(e) && e.path?.some((e) => L({
  				...e,
  				dpr: t.dpr,
@@ -261,7 +302,7 @@ index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074da
  			}) === r)) {
  				let i = K.has(n);
  				K.warm(n), e.prepared.set(r, {
-@@ -354,23 +369,37 @@ function R(o, s = {}) {
+@@ -354,23 +372,37 @@ function R(o, s = {}) {
  		});
  	}
  	function gt(e, t, n) {
@@ -303,7 +344,7 @@ index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074da
  			};
  			e.maps && !i ? setTimeout(a, 50) : a();
  		}).catch((t) => {
-@@ -396,13 +425,15 @@ function R(o, s = {}) {
+@@ -396,13 +428,15 @@ function R(o, s = {}) {
  		}));
  		let h = [...H].some((e) => e.outline?.pending());
  		We = h;
@@ -320,7 +361,7 @@ index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074da
  		}), _ = /* @__PURE__ */ new Map(), v = (e, t) => {
  			e.writtenClip !== t && (e.writtenClip = t, i.push(() => {
  				e.element.style.clipPath = t, e.element.style.borderRadius = "0px";
-@@ -425,7 +456,8 @@ function R(o, s = {}) {
+@@ -425,7 +459,8 @@ function R(o, s = {}) {
  					radius: e.radius,
  					outline: e.outline,
  					dpr: e.dpr ?? Ie,
@@ -330,7 +371,7 @@ index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074da
  				}, !!e.resting);
  			}
  			let i = n.draw;
-@@ -508,7 +540,7 @@ function R(o, s = {}) {
+@@ -508,7 +543,7 @@ function R(o, s = {}) {
  					height: u.height,
  					radius: u.radius
  				} : e, d = u.width / l.width, p = u.height / l.height, m = n(l.width, l.height, l.radius).map(([e, n]) => [(u.left - t.left + e * d) * o, (u.top - t.top + n * p) * s]);
@@ -339,7 +380,7 @@ index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074da
  				let h = u.radius === "capsule" ? Math.min(u.width, u.height) / 2 : u.radius;
  				y(c, `${h.toFixed(2)}px`);
  				let _ = c.maps ? "1" : "0";
-@@ -530,7 +562,8 @@ function R(o, s = {}) {
+@@ -530,7 +565,8 @@ function R(o, s = {}) {
  				height: T,
  				radius: E,
  				dpr: C,
@@ -349,7 +390,7 @@ index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074da
  			};
  			if (E === "capsule" && !D && Math.abs(b / w - x / T) > .004) {
  				let e = n(b, x, "capsule").map(([e, t]) => [e * w / b, t * T / x]);
-@@ -570,7 +603,10 @@ function R(o, s = {}) {
+@@ -570,7 +606,10 @@ function R(o, s = {}) {
  		C !== q && (q = C, V = !0);
  		let w = `${M()} ${devicePixelRatio}`;
  		w !== Ye && (Ye = w, V = !0);
@@ -361,7 +402,7 @@ index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074da
  		D && (Ge = e), !h && !E && (V = !1);
  		let O = G.error(), k = Ve?.message !== O?.message;
  		return Ve = O, i.push(() => {
-@@ -623,7 +659,14 @@ function R(o, s = {}) {
+@@ -623,7 +662,14 @@ function R(o, s = {}) {
  				prepared: /* @__PURE__ */ new Map(),
  				preparing: /* @__PURE__ */ new Set()
  			}, i = () => v(n.motion);
@@ -377,7 +418,7 @@ index b94e747358c1a37a4cc0f4f6480fa76d0e23071c..88aad6c1fcd28380294c0cc0a91074da
  				from: n.morphFrom,
  				morph: n.morph,
  				layout: n.fluid,
-@@ -639,7 +682,8 @@ function R(o, s = {}) {
+@@ -639,7 +685,8 @@ function R(o, s = {}) {
  						radius: e.radius,
  						outline: e.outline,
  						dpr: e.dpr ?? Ie,

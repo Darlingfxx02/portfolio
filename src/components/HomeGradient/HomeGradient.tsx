@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { paintRibbonGradient, type RibbonPalette } from './ribbonGradient'
+import { dotFrames, drawDots, type DotFrame } from '../../../vendor/moerat/core/dot-frame'
 import styles from './HomeGradient.module.css'
 
 const DOT_SPACING = 22
@@ -43,18 +44,15 @@ function starsForSize(width: number, height: number) {
   return stars
 }
 
-function paintStars(context: CanvasRenderingContext2D, stars: Star[], time: number) {
-  context.fillStyle = '#fff'
+function starDots(stars: Star[], time: number) {
+  const dots: DotFrame['dots'] = []
   for (const star of stars) {
     const progress = ((time + star.offset) % star.period) / 2.4
     if (progress >= 1) continue
     const glow = Math.sin(progress * Math.PI) ** 2
-    context.globalAlpha = glow * star.brightness
-    context.beginPath()
-    context.arc(star.x, star.y, 0.59 + 0.29 * glow, 0, Math.PI * 2)
-    context.fill()
+    dots.push([star.x, star.y, 0.59 + 0.29 * glow, glow * star.brightness])
   }
-  context.globalAlpha = 1
+  return dots
 }
 
 export function HomeGradient({ showColor, palette }: { showColor: boolean; palette?: RibbonPalette }) {
@@ -92,8 +90,13 @@ export function HomeGradient({ showColor, palette }: { showColor: boolean; palet
 
     const paintStarLayer = () => {
       if (starContext) {
-        starContext.clearRect(0, 0, starsWidth, starsHeight)
-        if (!reducedMotion.matches) paintStars(starContext, stars, INITIAL_TIME + time)
+        const layer = {
+          width: starLayer.width, height: starLayer.height, cssWidth: starsWidth, cssHeight: starsHeight,
+          dots: reducedMotion.matches ? [] : starDots(stars, INITIAL_TIME + time),
+        }
+        drawDots(starContext, layer)
+        dotFrames.set(starLayer, layer)
+        starLayer.dispatchEvent(new Event('glass:frame'))
       }
     }
 
@@ -105,6 +108,9 @@ export function HomeGradient({ showColor, palette }: { showColor: boolean; palet
       previousFrame = now
       if (colorLayer.hasAttribute('data-visible')) paintColor()
       paintStarLayer()
+      // Both canvases are ready. Mirrors can sample them at the gradient's
+      // own cadence and stay idle when animation is suspended.
+      if (colorLayer.hasAttribute('data-visible')) element.dispatchEvent(new Event('glass:frame'))
     }
 
     const syncMotion = () => {
@@ -114,7 +120,7 @@ export function HomeGradient({ showColor, palette }: { showColor: boolean; palet
         window.cancelAnimationFrame(frame)
         frame = 0
         previousFrame = 0
-        if (reducedMotion.matches) starContext?.clearRect(0, 0, starsWidth, starsHeight)
+        if (reducedMotion.matches) paintStarLayer()
       }
     }
 
@@ -129,11 +135,11 @@ export function HomeGradient({ showColor, palette }: { showColor: boolean; palet
         const starScale = Math.min(window.devicePixelRatio || 1, 2, 2400 / starsWidth)
         starLayer.width = Math.max(1, Math.round(starsWidth * starScale))
         starLayer.height = Math.max(1, Math.round(starsHeight * starScale))
-        starContext.setTransform(starLayer.width / starsWidth, 0, 0, starLayer.height / starsHeight, 0, 0)
         stars = starsForSize(starsWidth, starsHeight)
       }
       paintColor()
       paintStarLayer()
+      element.dispatchEvent(new Event('glass:frame'))
     }
 
     const size = new ResizeObserver(resize)
@@ -151,6 +157,7 @@ export function HomeGradient({ showColor, palette }: { showColor: boolean; palet
 
     return () => {
       window.cancelAnimationFrame(frame)
+      dotFrames.delete(starLayer)
       size.disconnect()
       intersection.disconnect()
       reducedMotion.removeEventListener('change', syncMotion)
@@ -161,9 +168,9 @@ export function HomeGradient({ showColor, palette }: { showColor: boolean; palet
   return (
     <div className={styles.gradient} data-case-sky={palette ? '' : undefined} aria-hidden="true">
       <div className={styles.colorLayer} data-visible={showColor || undefined} style={glowColors}>
-        <canvas className={styles.canvas} ref={canvas} />
+        <canvas className={styles.canvas} ref={canvas} data-glass-frames="" />
       </div>
-      <canvas className={styles.stars} ref={starsCanvas} style={dotGridStyle} />
+      <canvas className={styles.stars} ref={starsCanvas} style={dotGridStyle} data-glass-frames="" />
     </div>
   )
 }

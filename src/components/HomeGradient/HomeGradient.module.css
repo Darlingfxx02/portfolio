@@ -61,18 +61,6 @@
   background-size: var(--dot-spacing) calc(var(--dot-row-spacing) * 2);
 }
 
-:global(:root[data-theme='light']) .colorLayer {
-  --gradient-base-opacity: 0.32;
-}
-
-:global(:root[data-theme='light']) .canvas {
-  opacity: 0.66;
-}
-
-:global(:root[data-theme='light']) .stars {
-  filter: brightness(0.2);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .colorLayer {
     transition: none;

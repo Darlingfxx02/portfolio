@@ -1,5 +1,4 @@
 .details {
-  --entry-icon-size: 20px;
   --connector-offset: 30px;
   --connector-start: calc((var(--entry-icon-size) - var(--entry-rule-width)) / 2);
   position: relative;
@@ -20,8 +19,8 @@
   grid-column: 1;
   grid-row: 1;
   z-index: 1;
-  width: var(--entry-icon-size, 16px);
-  height: var(--entry-icon-size, 16px);
+  width: var(--entry-icon-size);
+  height: var(--entry-icon-size);
   border-radius: 4px;
   object-fit: contain;
 }

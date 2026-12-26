@@ -1,7 +1,6 @@
 import { createElement, lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { getInitialLanguage, LanguageProvider } from '@/lib/i18n'
-import { ThemeProvider } from '@/lib/theme'
 import { preloadCaseRoute } from '@/components/cases/caseRoutes'
 import './index.css'
 import './tailwind.css'
@@ -21,13 +20,11 @@ const portfolioModule = lazy(async () => {
   return {
     default: () => (
       <LanguageProvider>
-        <ThemeProvider>
-          <PersonalizationProvider>
-            <SiteBoot>
-              <App />
-            </SiteBoot>
-          </PersonalizationProvider>
-        </ThemeProvider>
+        <PersonalizationProvider>
+          <SiteBoot>
+            <App />
+          </SiteBoot>
+        </PersonalizationProvider>
       </LanguageProvider>
     ),
   }

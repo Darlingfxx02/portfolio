@@ -21,6 +21,3 @@
   overflow-wrap: anywhere;
 }
 
-:global(:root[data-theme='light']) .tile {
-  background: rgb(0 0 0 / 2%);
-}

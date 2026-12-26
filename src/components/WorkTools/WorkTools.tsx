@@ -3,10 +3,9 @@ import { GithubLogo } from '@phosphor-icons/react'
 import { EntryDetails } from '@/components/Experience/EntryDetails'
 import sectionHeading from '@/components/Experience/SectionHeading.module.css'
 import { t, useLang, type Loc } from '@/lib/i18n'
-import { useTheme } from '@/lib/theme'
 import styles from './WorkTools.module.css'
 
-const tools: { name: string; icon: ReactNode; lightIcon?: string; description: Loc }[] = [
+const tools: { name: string; icon: ReactNode; description: Loc }[] = [
   {
     name: 'Figma',
     icon: '/stickers/figma-icon.webp',
@@ -15,7 +14,6 @@ const tools: { name: string; icon: ReactNode; lightIcon?: string; description: L
   {
     name: 'Codex',
     icon: '/stickers/codex-icon-small.webp',
-    lightIcon: '/stickers/codex-icon-dark-small.webp',
     description: { ru: 'Код и ревью', en: 'Coding and review' },
   },
   {
@@ -41,7 +39,6 @@ const tools: { name: string; icon: ReactNode; lightIcon?: string; description: L
   {
     name: 'Three.js',
     icon: '/tools-icons/three-dark.webp',
-    lightIcon: '/tools-icons/three-light.webp',
     description: { ru: '3D и шейдеры в вебе', en: 'Web 3D and shaders' },
   },
   {
@@ -63,7 +60,6 @@ const tools: { name: string; icon: ReactNode; lightIcon?: string; description: L
 
 export function WorkTools() {
   const { lang } = useLang()
-  const { theme } = useTheme()
 
   return (
     <section className={styles.section} aria-labelledby="home-tools-heading">
@@ -71,11 +67,11 @@ export function WorkTools() {
         {lang === 'ru' ? 'Инструменты' : 'Tools'}
       </h2>
       <div className={styles.grid}>
-        {tools.map(({ name, icon, lightIcon, description }) => (
+        {tools.map(({ name, icon, description }) => (
           <EntryDetails
             key={name}
             className={styles.tile}
-            icon={theme === 'light' ? lightIcon ?? icon : icon}
+            icon={icon}
             title={name}
             description={t(description, lang)}
           />

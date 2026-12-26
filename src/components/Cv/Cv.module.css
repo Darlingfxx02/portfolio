@@ -1,31 +1,4 @@
 .page {
-  --cv-paper: #fff;
-  --cv-sidebar: #f0f3f8;
-  --cv-ink: #101216;
-  --cv-body: #202227;
-  --cv-muted: #858692;
-  --cv-line: #d7d8de;
-  --cv-tag: #ededf0;
-  --cv-accent: #ff626a;
-  --cv-gradient-start: #f1f2ff;
-  --cv-gradient-mid: #fff6f6;
-  --cv-gradient-end: #fff9f3;
-  --cv-link: #006ee6;
-  --cv-canvas: #e8e9ed;
-  --cv-control: #fff;
-  --cv-control-ink: #111;
-  --cv-portrait: #dfe0e6;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 100vh;
-  padding: 40px var(--pad) 150px;
-  background: var(--cv-canvas);
-  transition: background-color 0.3s ease;
-}
-
-.page[data-theme='dark'] {
   --cv-paper: #111216;
   --cv-sidebar: #1a1c22;
   --cv-ink: #f4f5f7;
@@ -41,6 +14,14 @@
   --cv-control: #23252b;
   --cv-control-ink: #f4f5f7;
   --cv-portrait: #24262c;
+  --cv-accent: #ff626a;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 40px var(--pad) 150px;
+  background: var(--cv-canvas);
 }
 
 .toolbar {
@@ -51,8 +32,7 @@
   margin-bottom: 14px;
 }
 
-.download,
-.themeToggle {
+.download {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -74,13 +54,7 @@
     color 0.3s ease;
 }
 
-.themeToggle {
-  width: 40px;
-  padding: 0;
-}
-
-.download:hover,
-.themeToggle:hover {
+.download:hover {
   transform: translateY(-1px);
 }
 
@@ -428,17 +402,8 @@
   object-position: 50% 50%;
 }
 
-.portraitDark,
 .portraitPrint {
   display: none;
-}
-
-.page[data-theme='dark'] .portraitLight {
-  display: none;
-}
-
-.page[data-theme='dark'] .portraitDark {
-  display: block;
 }
 
 @media (max-width: 840px) {
@@ -548,8 +513,7 @@
     margin: 0;
   }
 
-  .page,
-  .page[data-theme='dark'] {
+  .page {
     --cv-paper: #fff;
     --cv-sidebar: #f0f3f8;
     --cv-ink: #101216;
@@ -794,14 +758,11 @@
     border-radius: 13mm;
   }
 
-  .portraitLight,
-  .portraitDark,
-  .page[data-theme='dark'] .portraitDark {
+  .portraitDark {
     display: none;
   }
 
-  .portraitPrint,
-  .page[data-theme='dark'] .portraitPrint {
+  .portraitPrint {
     display: block;
     object-fit: cover;
     object-position: 50% 50%;

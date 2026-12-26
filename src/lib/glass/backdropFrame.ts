@@ -7,7 +7,7 @@ type Paint = (reads: BackdropReads) => () => void
 type FrameView = Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame' | 'getComputedStyle'>
 
 /** All mirrors read the real page before any mirror writes to the document.
- * A source shared by the menu, tabs and theme control is measured only once.
+ * A source shared by the menu, tabs and CV link is measured only once.
  * Caches last exactly one frame, so scrolling and animation remain live. */
 export function createBackdropFrameQueue(view: FrameView) {
   const pending = new Set<Paint>()

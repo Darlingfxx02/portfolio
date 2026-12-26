@@ -4,7 +4,7 @@
 //
 // Sources (local, this machine only):
 //   • Claude Code  ~/.claude/projects/**/*.jsonl        (message.usage)
-//   • Codex CLI    ~/.codex/**/rollout-*.jsonl          (token_count events)
+//   • Codex CLI    ~/.codex/**/rollout-*.jsonl[.zst]    (token_count events)
 //
 // PERSISTENCE — the important bit: the committed public/usage.json is a
 // CUMULATIVE store, not a fresh dump. Each run MERGES the new scan into it
@@ -20,10 +20,13 @@
 // files are deleted) — never legitimately rises — so the high-water mark is the
 // true value. Today's count only grows, so fresh ≥ stored and MAX picks fresh.
 
-import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { createReadStream, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
+import { createInterface } from 'node:readline'
+import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
+import { createZstdDecompress } from 'node:zlib'
 
 const HOME = homedir()
 const OUT_FILE = fileURLToPath(new URL('../public/usage.json', import.meta.url))
@@ -100,7 +103,7 @@ const SOURCES = [
   {
     name: 'codex',
     dir: join(HOME, '.codex'),
-    accept: (n) => n.startsWith('rollout-') && n.endsWith('.jsonl'),
+    accept: (n) => n.startsWith('rollout-') && (n.endsWith('.jsonl') || n.endsWith('.jsonl.zst')),
     extract: codexTokens,
   },
 ]
@@ -133,52 +136,36 @@ function walk(dir, accept) {
 }
 
 /** Scan one source → { days, files, events }. */
-function scanSource(source) {
+async function scanSource(source) {
   const days = {}
   let events = 0
-  // For sources that can log the same record more than once (see
-  // claudeDedupeKey), collect max-usage-per-id first, then fold into days.
-  // id → { tokens, day }.
-  const byId = source.dedupeKey ? new Map() : null
-  const files = walk(source.dir, source.accept)
+  const paths = new Set(walk(source.dir, source.accept))
+  // During compression the plain file and its archive can briefly coexist.
+  const files = [...paths].filter(file => !file.endsWith('.zst') || !paths.has(file.slice(0, -4)))
   for (const file of files) {
     const state = { input: 0, cached: 0, output: 0 }
-    let text
-    try {
-      text = readFileSync(file, 'utf8')
-    } catch {
-      continue
-    }
-    for (const line of text.split('\n')) {
-      const trimmed = line.trim()
-      if (!trimmed) continue
-      let d
-      try {
-        d = JSON.parse(trimmed)
-      } catch {
-        continue // tolerate a torn last line of an in-flight session
-      }
-      const tokens = source.extract(d, state)
-      if (!tokens) continue
-      const key = localDateKey(d.timestamp)
-      if (!key) continue
-
-      const id = byId ? source.dedupeKey(d) : null
-      if (id) {
-        // Keep the largest usage seen for this message id (the complete turn);
-        // duplicates are dropped instead of added.
-        const prev = byId.get(id)
-        if (!prev || tokens > prev.tokens) byId.set(id, { tokens, day: key })
-      } else {
+    // A rollout can exceed V8's string limit. Read one line at a time, keeping
+    // the cumulative counter across chunks but never across files.
+    const streams = [createReadStream(file, { highWaterMark: 256 * 1024 })]
+    if (file.endsWith('.zst')) streams.push(createZstdDecompress({ chunkSize: 256 * 1024 }))
+    await pipeline(...streams, async (input) => {
+      const lines = createInterface({ input, crlfDelay: Infinity })
+      for await (const line of lines) {
+        if (source.name === 'codex' && !line.includes('"token_count"')) continue
+        let d
+        try {
+          d = JSON.parse(line)
+        } catch {
+          continue // tolerate a torn last line of an in-flight session
+        }
+        const tokens = source.extract(d, state)
+        if (!tokens) continue
+        const key = localDateKey(d.timestamp)
+        if (!key) continue
         days[key] = (days[key] || 0) + tokens
+        events++
       }
-      events++
-    }
-  }
-  if (byId) {
-    for (const { tokens, day } of byId.values()) {
-      days[day] = (days[day] || 0) + tokens
-    }
+    })
   }
   return { days, files: files.length, events }
 }
@@ -194,12 +181,12 @@ function loadStore() {
   }
 }
 
-function main() {
+async function main() {
   // Fresh scan across all sources → one merged per-day map.
   const fresh = {}
   const perSource = []
   for (const source of SOURCES) {
-    const r = scanSource(source)
+    const r = await scanSource(source)
     perSource.push({ name: source.name, ...r, activeDays: Object.keys(r.days).length })
     for (const [k, v] of Object.entries(r.days)) fresh[k] = (fresh[k] || 0) + v
   }
@@ -267,4 +254,4 @@ function pushToBackend(payload) {
     .catch((e) => console.error('push failed:', e.message))
 }
 
-main()
+await main()

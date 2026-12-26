@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react'
 import { ArrowUpRight } from '@phosphor-icons/react'
-import { GlassContent, GlassScene, GlassSurface } from '@glass-sdk/liquid-glass'
+import { GlassContent } from '@glass-sdk/liquid-glass'
+import { GlassGroup, GlassLens } from '@/components/PortfolioHeader/GlassLayer'
 import { useLang } from '@/lib/i18n'
-import { useTheme } from '@/lib/theme'
 import { trackEvent, trackNoTypeClick } from '@/lib/analytics'
 import { glassFill, glassSamplingGutter, type GlassSettings } from '@/lib/glass/glassSettings'
 import { NoTypeFace } from './NoTypeFace'
@@ -10,20 +10,16 @@ import styles from './NoTypePromo.module.css'
 
 export function NoTypePromo({ glass }: { glass: GlassSettings }) {
   const { lang } = useLang()
-  const { theme } = useTheme()
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const fill = glassFill(glass.shell)
-  const optics = JSON.stringify(glass.shell)
 
   return (
-    <GlassScene className={styles.scene} appearance={theme} material="clear"
-      style={{ '--glass-gutter': `${glassSamplingGutter(glass)}px` } as CSSProperties}>
-      {/* This in-flow card sits on the page colour. Sampling that surface
-          avoids cloning the page (and this scene) into its own backdrop. */}
-      <GlassContent className={styles.backdrop} aria-hidden="true" />
-      <GlassSurface className={styles.card} radius={14} interactive={false}
-        data-glass-optics={optics} style={{ background: fill }} render={
+    <GlassGroup className={styles.scene}
+      style={{ '--glass-gutter': `${glassSamplingGutter(glass)}px` } as CSSProperties}
+      backdrop={<GlassContent className={styles.backdrop} aria-hidden="true" />}>
+      <GlassLens className={styles.card} radius={14}
+        optics={glass.shell} style={{ background: fill }} render={
           <a
             href="https://notype.tech/?utm_source=portfolio&utm_medium=referral&utm_campaign=cross_site&utm_content=notype_card"
             target="_blank"
@@ -64,13 +60,12 @@ export function NoTypePromo({ glass }: { glass: GlassSettings }) {
               : 'Designed, built, and released a voice typing app.'}
           </span>
         </span>
-        <GlassSurface className={styles.open} radius="circle" interactive={false}
-          data-glass-optics={JSON.stringify(glass.indicator)}
+        <GlassLens className={styles.open} radius="circle"
+          optics={glass.indicator}
           style={{ background: glassFill(glass.indicator) }} render={<span />} aria-hidden="true">
-          <ArrowUpRight size={20} weight="regular" stroke="currentColor"
-            strokeWidth={theme === 'light' ? 4 : 0} strokeLinejoin="round" />
-        </GlassSurface>
-      </GlassSurface>
-    </GlassScene>
+          <ArrowUpRight size={20} weight="regular" />
+        </GlassLens>
+      </GlassLens>
+    </GlassGroup>
   )
 }

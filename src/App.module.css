@@ -98,14 +98,9 @@
   }
 
   .homeScreen {
+    --profile-gap: clamp(28px, 4.5svh, 40px);
     --home-section-spacing: 48px;
     min-height: calc(100svh - 64px);
-  }
-}
-
-@media (max-width: 560px) {
-  .homeScreen {
-    --profile-gap: 20px;
   }
 }
 

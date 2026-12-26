@@ -46,7 +46,6 @@ export const GLASS_DEFAULTS: GlassSettings = {
     brightness: 0.98,
     saturation: 1,
     shadowLift: 0.03,
-    // A dense neutral tint controls backdrop visibility without a bright white fill.
     fillColor: '#5a5a5c',
     fillOpacity: 0.32,
   },

@@ -342,14 +342,6 @@ a.workItem::after {
   letter-spacing: 0;
 }
 
-:global(:root[data-theme='light']) .workMeta {
-  font-weight: var(--wt-regular);
-}
-
-:global(:root[data-theme='light']) .workTitle {
-  font-weight: var(--wt-medium);
-}
-
 .about {
   position: relative;
   isolation: isolate;
@@ -406,10 +398,6 @@ a.workItem::after {
 .connectLink:hover,
 .connectLink:focus-visible {
   border-color: var(--text);
-}
-
-:global(:root[data-theme='light']) .connectLink {
-  font-weight: var(--wt-medium);
 }
 
 .photoCarousel {

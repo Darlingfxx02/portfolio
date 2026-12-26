@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
-import { GlassScene, GlassSurface } from '@glass-sdk/liquid-glass'
+import { useCallback, useContext, useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
+import { GlassSurface } from '@glass-sdk/liquid-glass'
+import { GlassGroup } from './GlassLayer'
+import { GlassContext } from '@/lib/glass/glassContext'
+import { menuShapes, workerMaterial } from '@/lib/glass/workerMaterial'
 import { ArrowUUpLeft } from '@phosphor-icons/react'
 import type { LensWaypoint } from '@glass-sdk/liquid-glass/dom'
 import translateIcon from '@/assets/icons/translate.svg'
-import translateMediumIcon from '@/assets/icons/translate-medium.svg'
 import { useLang, type Lang } from '@/lib/i18n'
-import { useTheme } from '@/lib/theme'
 import { trackEvent } from '@/lib/analytics'
 import { glassFill, glassSamplingGutter, type GlassSettings } from '@/lib/glass/glassSettings'
+import type { MenuLayout } from '@/lib/glass/liquidMenuFlow'
 import { createLiquidMenu } from '@/lib/glass/liquidMenu'
 import { GlassBackdrop } from './GlassBackdrop'
 import styles from './LanguageMenu.module.css'
@@ -24,17 +26,18 @@ export function LanguageMenu({ backdropRef, glass, placement = 'below', showBack
   showBack?: boolean
   onBack?: () => void
 }) {
+  const engine = useContext(GlassContext)
   const { lang, setLang } = useLang()
-  const { theme } = useTheme()
   const [open, setOpen] = useState(false)
   const [present, setPresent] = useState(false)
+  const optics = JSON.stringify(glass.shell)
   const openRef = useRef(open)
   const rootRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const backRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-  const panelRef = useRef<HTMLElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const tintRef = useRef<SVGPathElement>(null)
   const blueTintRef = useRef<SVGRectElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -45,22 +48,51 @@ export function LanguageMenu({ backdropRef, glass, placement = 'below', showBack
   // Include the full popup and its route from the button in the paint source.
   const gutter = Math.max(160, glassSamplingGutter(glass))
   const motionRef = useRef<ReturnType<typeof createLiquidMenu> | null>(null)
-  const attachGeometry = useCallback((index: 0 | 1 | 2, prepared: (shape: LensWaypoint) => boolean) => {
-    const motion = motionRef.current ??= createLiquidMenu({
+  const getMotion = useCallback(() => {
+    return motionRef.current ??= createLiquidMenu({
       root: () => rootRef.current,
       scene: () => sceneRef.current, trigger: () => triggerRef.current,
       menu: () => menuRef.current, panel: () => panelRef.current,
       tint: () => tintRef.current, blueTint: () => blueTintRef.current,
       back: () => backRef.current,
     })
-    return motion.attach(index, prepared)
   }, [])
+  const attachGeometry = useCallback((index: 0 | 1 | 2, prepared: (shape: LensWaypoint) => boolean) =>
+    getMotion().attach(index, prepared), [getMotion])
   const bodyGeometry = useCallback((_element: HTMLElement, prepared: (shape: LensWaypoint) => boolean) =>
     attachGeometry(0, prepared), [attachGeometry])
   const panelGeometry = useCallback((_element: HTMLElement, prepared: (shape: LensWaypoint) => boolean) =>
     attachGeometry(1, prepared), [attachGeometry])
   const backGeometry = useCallback((_element: HTMLElement, prepared: (shape: LensWaypoint) => boolean) =>
     attachGeometry(2, prepared), [attachGeometry])
+
+  // One surface owns the button, liquid bridge, menu and return arrow. Keep
+  // the existing springs, icon anchoring, hit areas and reveal in charge.
+  useLayoutEffect(() => {
+    const node = sceneRef.current
+    const panel = panelRef.current
+    if (!node || !panel || !engine) return
+    const surface = engine.addSurface(node, { smoothing: 0, bleed: 2, body: false })
+    const motion = getMotion()
+    const draw = (layout: MenuLayout, progress: number, back: number) => {
+      // Only reserve a large canvas when the moving outline needs it.
+      const { width, height, size, gap } = layout
+      const bleed = progress ? Math.max(width - size, height + gap) + 8 : back ? size + gap + 4 : 2
+      surface.update({ bleed })
+      surface.setShapes(menuShapes(layout, progress, back))
+    }
+    const stop = engine.animate(now => motion.frame(now, draw))
+    return () => {
+      stop()
+      surface.remove()
+    }
+  }, [engine, getMotion])
+  useLayoutEffect(() => {
+    if (sceneRef.current) engine?.surfaceOf(sceneRef.current)?.update({
+      optics: workerMaterial(glass.shell),
+    })
+  }, [engine, glass.shell])
+  useLayoutEffect(() => { engine?.requestFrame() }, [engine, showBack, open, present])
 
   useEffect(() => {
     const menu = menuRef.current
@@ -133,20 +165,25 @@ export function LanguageMenu({ backdropRef, glass, placement = 'below', showBack
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) close()
       }}>
-      <GlassScene ref={sceneRef} className={styles.scene} appearance={theme} material="clear"
+      <GlassGroup ref={sceneRef} className={styles.scene}
+        backdrop={<GlassBackdrop sourceRef={backdropRef} gutter={gutter} />}
+        style={{ '--menu-fill': glassFill(glass.shell) } as CSSProperties}
         data-menu-open={String(open)} data-menu-placement={placement} data-back-visible={String(showBack)}>
-        <GlassBackdrop sourceRef={backdropRef} gutter={gutter} />
-        <GlassSurface className={styles.bodyOptics} radius="circle" geometry={bodyGeometry}
-          data-glass-optics={JSON.stringify(glass.shell)} aria-hidden="true" />
-        <GlassSurface ref={panelRef} className={styles.panelOptics} radius={24} geometry={panelGeometry}
-          data-glass-optics={JSON.stringify(glass.shell)} aria-hidden="true" />
-        <GlassSurface className={styles.backOptics} radius="circle" geometry={backGeometry}
-          data-glass-optics={JSON.stringify(glass.shell)} aria-hidden="true" />
-        <svg className={styles.tint} width="240" height="190" aria-hidden="true">
-          <path ref={tintRef} fill={glassFill(glass.shell)} />
+        {engine === null ? (
+          <>
+            <GlassSurface className={styles.bodyOptics} radius="circle" geometry={bodyGeometry}
+              data-glass-optics={optics} aria-hidden="true" />
+            <GlassSurface ref={panelRef} className={styles.panelOptics} radius={24} geometry={panelGeometry}
+              data-glass-optics={optics} aria-hidden="true" />
+            <GlassSurface className={styles.backOptics} radius="circle" geometry={backGeometry}
+              data-glass-optics={optics} aria-hidden="true" />
+          </>
+        ) : <div ref={panelRef} className={styles.panelOptics} aria-hidden="true" />}
+        <svg data-lg-ignore="" className={styles.tint} width="240" height="190" aria-hidden="true">
+          {engine === null && <path ref={tintRef} fill={glassFill(glass.shell)} />}
           <rect ref={blueTintRef} className={styles.blueTint} fill="#4484e4" fillOpacity="0.2" />
         </svg>
-        <button ref={backRef} type="button" className={styles.back} aria-label={backLabel} title={backLabel}
+        <button ref={backRef} type="button" data-lg-ignore="" className={styles.back} aria-label={backLabel} title={backLabel}
           disabled={!showBack} aria-hidden={!showBack || undefined} tabIndex={showBack ? 0 : -1}
           onClick={() => {
             close(true)
@@ -154,10 +191,9 @@ export function LanguageMenu({ backdropRef, glass, placement = 'below', showBack
             if (onBack) onBack()
             else window.location.hash = '#work'
           }}>
-          <ArrowUUpLeft size={24} weight="regular" stroke="currentColor"
-            strokeWidth={theme === 'light' ? 4 : 0} strokeLinejoin="round" aria-hidden="true" />
+          <ArrowUUpLeft size={24} weight="regular" aria-hidden="true" />
         </button>
-        <button ref={triggerRef} type="button" className={styles.trigger} aria-label={label} title={label}
+        <button ref={triggerRef} type="button" data-lg-ignore="" className={styles.trigger} aria-label={label} title={label}
             aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined}
             onClick={() => open ? close() : show()}
             onKeyDown={(event) => {
@@ -171,10 +207,10 @@ export function LanguageMenu({ backdropRef, glass, placement = 'below', showBack
               }
             }}>
           <span className={styles.icon} aria-hidden="true"
-            style={{ '--icon-mask': `url("${theme === 'light' ? translateMediumIcon : translateIcon}")` } as CSSProperties} />
+            style={{ '--icon-mask': `url("${translateIcon}")` } as CSSProperties} />
         </button>
         {present && (
-          <div ref={menuRef} className={styles.menu}
+          <div data-lg-ignore="" ref={menuRef} className={styles.menu}
             inert={!open} aria-hidden={!open || undefined}
             id={menuId} role="menu" aria-label={label}
             onKeyDown={onMenuKeyDown} onWheel={(event) => event.stopPropagation()}
@@ -193,7 +229,7 @@ export function LanguageMenu({ backdropRef, glass, placement = 'below', showBack
             ))}
           </div>
         )}
-      </GlassScene>
+      </GlassGroup>
     </div>
   )
 }
